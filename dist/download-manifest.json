@@ -1,0 +1,4263 @@
+{
+ "nexus": [
+  {
+   "name": "(Benny Humbles You) and Steals Your Stuff",
+   "modid": "71112",
+   "file": "BHYSYS-71112-13-03-1772398618.rar",
+   "version": "f13.03",
+   "repo": "Nexus"
+  },
+  {
+   "name": "25mm Grenade APW - Replacer",
+   "modid": "89977",
+   "file": "25mm Grenade APW - Replacer-89977-1-2-1767527570.7z",
+   "version": "1.2.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "360 Movement",
+   "modid": "71940",
+   "file": "360 Movement-71940-1-2-1619527056.zip",
+   "version": "1.2.0.0",
+   "repo": ""
+  },
+  {
+   "name": "3D Grenade Indicator",
+   "modid": "86243",
+   "file": "3D Grenade Indicator-86243-2-4-1757096089.zip",
+   "version": "2.4.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "3D Rain",
+   "modid": "79652",
+   "file": "3D Rain - No Mist-79652-2-0-1678680049.zip",
+   "version": "2.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "3D Rain - SFX Patch",
+   "modid": "87817",
+   "file": "3D Rain - SFX Patch-87817-1-1723126790.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "3D Trash",
+   "modid": "92592",
+   "file": "3D Trash Paper and Cardboard Only-92592-1-12-1756094003.zip",
+   "version": "1.12.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "3rd Person Animation Fixpack",
+   "modid": "85198",
+   "file": "3rd Person Animation Fixpack-85198-1-31-1769547340.7z",
+   "version": "1.31.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "3rd Person Animation Fixpack - 360 Movement patch",
+   "modid": "85198",
+   "file": "360 Patch-85198-1-1-1708991242.7z",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "5.56 Ammo Boxes",
+   "modid": "88184",
+   "file": "5.56 Ammo Boxes-88184-1-2-1734411942.7z",
+   "version": "1.2.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "A Friend to Animals - Optional Moira Objectives Al",
+   "modid": "88342",
+   "file": "A Friend to Animals - Optional Moira Objectives Al-88342-1-0-1-1721455372.rar",
+   "version": "1.0.1.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "AR Series Replacers",
+   "modid": "95415",
+   "file": "AR Series Replacers-95415-1-1-1769883424.7z",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "AWO - Brush Gun and Medicine Stick",
+   "modid": "95389",
+   "file": "Update - fixed script-95389-1-1-1767374625.zip",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "AWO - LMG",
+   "modid": "91820",
+   "file": "Less recoil IS-91820-1-1-1745007918.7z",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "AWO - Varmint Rifle",
+   "modid": "92113",
+   "file": "AWO - Varmint Rifle-92113-1-0-1746356252.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "AWO Caravan Shotgun Replacer",
+   "modid": "69909",
+   "file": "AWO Caravan Shotgun Replacer-69909-1-0-1600013804.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Accuracy Manager (NVSE)",
+   "modid": "88215",
+   "file": "Accuracy Manager (NVSE)-88215-0-1-1720806350.zip",
+   "version": "0.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "ActorCause Save Bloat Fix",
+   "modid": "80666",
+   "file": "ActorCause Save Bloat Fix-80666-1-0-1680643208.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Adamowicz Vault Suits",
+   "modid": "77792",
+   "file": "FNV Adamowicz Vault Suits V3-77792-3-1662801759.zip",
+   "version": "3.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Afterglow -- Neon Illumination",
+   "modid": "83736",
+   "file": "Afterglow -- Neon Illumination - No JIP-83736-2-02-1757294697.7z",
+   "version": "f2.02",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Agua Fria",
+   "modid": "94767",
+   "file": "Agua Fria-94767-1-0-5-1-1771031650.7z",
+   "version": "1.0.5.1",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Agua Fria - TTW",
+   "modid": "94804",
+   "file": "Agua Fria - TTW-94804-1-0-5-1-1771620901.zip",
+   "version": "1.0.5.1",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Aim Transition Patch (NVSE)",
+   "modid": "70974",
+   "file": "Aim Transition Patch (NVSE)-70974-0-1-1611611073.zip",
+   "version": "0.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "All Weapon Sound Overhaul Modern Edition Redone - AWSOMER",
+   "modid": "84235",
+   "file": "AWSOMER-84235-1-4-1712500807.zip",
+   "version": "1.4.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "AnhNVSE",
+   "modid": "74012",
+   "file": "AnhNVSE v1.3.1-74012-v1-3-1-1682350960.rar",
+   "version": "1.3.1.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Animated Moments",
+   "modid": "92752",
+   "file": "Animated Moments-92752-1-3-2-1775932751.zip",
+   "version": "1.3.2.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Animated Wardrobe Replacer",
+   "modid": "72611",
+   "file": "2k Animated Wardrobe Replacer-72611-Release-1623253721.7z",
+   "version": "Release",
+   "repo": "Nexus"
+  },
+  {
+   "name": "AnimatedMonorail-Luck38ext-SLRF",
+   "modid": "95985",
+   "file": "AnimatedMonorail-Luck38ext-SLRF-95985-1-1-1769430460.rar",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Another Millenia - Combat Shotgun Replacer for TTW",
+   "modid": "80980",
+   "file": "Not So Terrible Shotgun-80980-1-1-1683045304.zip",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Armor Damage Fix",
+   "modid": "97255",
+   "file": "Armor Damage Fix-97255-2-1-1-1776547196.7z",
+   "version": "2.1.1.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Ascended Stools",
+   "modid": "86159",
+   "file": "Ascended Stools - 2k-86159-1-1-1714662779.rar",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Ascended TV Set",
+   "modid": "85921",
+   "file": "Ascended TV Set-85921-1-3-1714662266.rar",
+   "version": "1.3.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Ascended Tables",
+   "modid": "86848",
+   "file": "Ascended Tables-86848-1-0-1732358596.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Ascended Telephone",
+   "modid": "86518",
+   "file": "Ascended Telephone-86518-1-0-1714749473.rar",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Ashens Animations Merged",
+   "modid": "96641",
+   "file": "Addon-96641-1-1772376926.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Ashur's T-45 Helmet (TTW)",
+   "modid": "86512",
+   "file": "Ashur's T-45 Helmet (TTW)-86512-1-1-1720556806.7z",
+   "version": "1.1.0.0-TTW",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Assigned Living - Dynamic Lone Wanderer Vault Room",
+   "modid": "95822",
+   "file": "Assigned Living - Dynamic Lone Wanderer Vault Room-95822-1-0-1-1770249730.zip",
+   "version": "1.0.1.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Assorted UI Textures",
+   "modid": "88478",
+   "file": "Assorted UI Textures-88478-1-0-2-1774002970.zip",
+   "version": "1.0.2.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Atomic Valence Tri Red",
+   "modid": "91526",
+   "file": "Atomic Valence Tri Red-91526-1-0-1742744198.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Atompunk Leather Armor - HD Retexture",
+   "modid": "83048",
+   "file": "Atompunk Leather Armor-83048-1-0-1694725861.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Atompunk Underwear",
+   "modid": "92374",
+   "file": "Atompunk Underwear-92374-1-0-1747968240.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Audio Region Fix - NVSE",
+   "modid": "91241",
+   "file": "Audio Region Fix - NVSE-91241-1-3-2-1743892637.7z",
+   "version": "1.3.2.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Auto Activate Invisible Doors",
+   "modid": "80650",
+   "file": "Auto Activate Invisible Doors (Plugin)-80650-1-1-1680606746.7z",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Auto Melee Debulked",
+   "modid": "80858",
+   "file": "AutoMeleeDebulked-80858-1-0-1682007770.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Auto-Save Manager",
+   "modid": "67248",
+   "file": "Save Manager-67248-1-0-1693172258.zip",
+   "version": "2.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Autumn's 10mm Pistol Placed",
+   "modid": "94329",
+   "file": "Autumn's 10mm Pistol Placed-94329-1-1-1-1761425480.7z",
+   "version": "1.1.1.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "B42 Inject",
+   "modid": "80437",
+   "file": "B42 Inject-80437-0-15b-1692435172.7z",
+   "version": "0.15.0.0b",
+   "repo": "Nexus"
+  },
+  {
+   "name": "B42 Interact - Animated Items and Interactions Framework - ESPless",
+   "modid": "83119",
+   "file": "B42 Interact-83119-0-17b-1739267784.7z",
+   "version": "0.17.0.0b",
+   "repo": "Nexus"
+  },
+  {
+   "name": "B42 Loot",
+   "modid": "82369",
+   "file": "B42 Loot-82369-0-16b-1717719139.7z",
+   "version": "0.16.0.0b",
+   "repo": "Nexus"
+  },
+  {
+   "name": "B42 Loot Patch",
+   "modid": "88830",
+   "file": "B42 Loot Patch-88830-1-0-2-1724516904.rar",
+   "version": "1.0.2.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "B42 Melee Bash",
+   "modid": "68055",
+   "file": "B42 Melee Bash-68055-0-6b-1696844856.7z",
+   "version": "0.6.0.0b",
+   "repo": "Nexus"
+  },
+  {
+   "name": "B42 Recoil",
+   "modid": "90536",
+   "file": "B42 Recoil-90536-0-5-1739061113.7z",
+   "version": "0.5.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "B42 True Leaning - Contextual - ESPless",
+   "modid": "81872",
+   "file": "B42 True Leaning-81872-0-20b-1696401123.7z",
+   "version": "0.20.0.0b",
+   "repo": "Nexus"
+  },
+  {
+   "name": "B42 Weapon Inertia",
+   "modid": "64335",
+   "file": "B42 Inertia - Scriptrunner-64335-1-4-1767968088.zip",
+   "version": "1.4.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "B42 Weapon Iron Sights Foley - MONO",
+   "modid": "90719",
+   "file": "B42 Weapon Iron Sights Foley - MONO-90719-1-0-1737805467.rar",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "BB Guns",
+   "modid": "94084",
+   "file": "P6 - BB Guns (ESPLESS)-94084-4-0-1766164810.7z",
+   "version": "4.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Bad Mothafucka LE",
+   "modid": "77229",
+   "file": "Bad Mothafucka LE-77229-1-2-1675536128.7z",
+   "version": "1.2",
+   "repo": null
+  },
+  {
+   "name": "Bad Mothafucka LE TTW",
+   "modid": "77229",
+   "file": "BadMothafuckaLETTW-77229-1-0-1656288338.7z",
+   "version": "1.0",
+   "repo": null
+  },
+  {
+   "name": "Bad Touch NVSE",
+   "modid": "83782",
+   "file": "Bad Touch NVSE-83782-1-7-1703427385.zip",
+   "version": "1.7.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Baked Lighting for Queen Palm Trees",
+   "modid": "77239",
+   "file": "Baked Lighting for Queen Palm Trees-77239-1-0-1656303856.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Barrel Cooker",
+   "modid": "85353",
+   "file": "Barrel Cooker-85353-1-0-1-1711248704.zip",
+   "version": "1.0.1.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Base Object Swapper",
+   "modid": "83934",
+   "file": "Base Object Swapper-83934-2-0-0-1770602039.7z",
+   "version": "2.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Baseball Bats Ratified",
+   "modid": "94305",
+   "file": "Baseball Bats Ratified (TTW)-94305-1-2-1772830093.zip",
+   "version": "1.2.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Basic Console Autocomplete",
+   "modid": "82098",
+   "file": "Basic Console Autocomplete-82098-1-0-1689194801.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Bathroom Doors Overhaul",
+   "modid": "69486",
+   "file": "Bathroom Doors Overhaul - TTW-69486-1-5-1744333457.7z",
+   "version": "1.5.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Battle Rifle Beautification",
+   "modid": "93872",
+   "file": "Battle Rifle Beautification-93872-1-1-1759547280.rar",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Begin Again - Dead Money Furniture Mesh Replacers",
+   "modid": "89174",
+   "file": "Begin Again - Dead Money Furniture Mesh Replacers-89174-v1-0-1726832373.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Begin Again - Menu Music Replacer",
+   "modid": "72314",
+   "file": "Main File-72314-1-0-1620990050.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Begin Again Configs",
+   "modid": "79547",
+   "file": "Begin Again Configs-79547-6-1-0-1777728876.7z",
+   "version": "6.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Begin Again Object LOD",
+   "modid": "79547",
+   "file": "Begin Again Object LOD-79547-6-0-1774211715.7z",
+   "version": "6.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Begin Again Terrain LOD",
+   "modid": "79547",
+   "file": "Begin Again Terrain LOD-79547-6-0-1774211846.7z",
+   "version": "6.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Begin Again Worldspace Merge",
+   "modid": "63580",
+   "file": "High Resolution Buffalo Gourd Seed-63580-1-0.rar",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Better Caravan",
+   "modid": "81002",
+   "file": "Better Caravan-81002-1-7-1773580757.zip",
+   "version": "1.7.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Better Factories",
+   "modid": "94972",
+   "file": "Better Factories - no Sunset Sarsaparilla HQ-94972-1-0-1765415765.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Better Factories STDG Patch BOS",
+   "modid": "94972",
+   "file": "Better Factories STDG Patch BOS-94972-1-0-1765369084.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Better Fawkes Outfit",
+   "modid": "26300",
+   "file": "Better Fawkes Outfit-26300-1-0-1717967248.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Better Glassware",
+   "modid": "94323",
+   "file": "BetterGlassware-94323-1-0-1761355998.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Better Weapon Restrictions and Fixes",
+   "modid": "87012",
+   "file": "Better Weapon Restrictions and Fixes-87012-1-6-3-1726677893.zip",
+   "version": "1.6.3.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Blitz Perk (Fallout New Vegas Version)",
+   "modid": "82890",
+   "file": "Blitz Perk-82890-1-4-1765943863.rar",
+   "version": "1.4.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Bottle the Water",
+   "modid": "83913",
+   "file": "Bottle the Water-83913-2-0-0-1748301685.zip",
+   "version": "2.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Bullet Casings Redone",
+   "modid": "69925",
+   "file": "Bullet Casings Redone-69925-2-0-1-1688747826.zip",
+   "version": "2.0.1.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Bullet feed framework",
+   "modid": "91831",
+   "file": "Bullet feed framework-91831-1-0-0-1744629275.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "CASM with MCM",
+   "modid": "45652",
+   "file": "CASM with MCM-45652-1-8.7z",
+   "version": "1.8",
+   "repo": null
+  },
+  {
+   "name": "Camp McCarran Animated Monorail",
+   "modid": "70213",
+   "file": "Monorail Proper Sounds-70213-2-00-update-1619339816.rar",
+   "version": "f2.00-update",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Casino Exchange All",
+   "modid": "35701",
+   "file": "Casino Exchange All 1-5a-35701-1-5.7z",
+   "version": "1.5.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Cell Offset Generator - NVSE",
+   "modid": "92182",
+   "file": "Cell Offset Generator - NVSE-92182-1-06-1769889197.7z",
+   "version": "f1.06",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Chinese Assault Rifles",
+   "modid": "95360",
+   "file": "P6 - Chinese Assault Rifles (ESPLESS)-95360-2-1-1775387436.7z",
+   "version": "2.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Chinese Pistol Replacer",
+   "modid": "89565",
+   "file": "Chinese Pistol Replacer-89565-1-2-1767527800.7z",
+   "version": "1.2.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Classic 10mm Pistols",
+   "modid": "94249",
+   "file": "P6 - Classic 10mm Pistols (ESPLESS)-94249-1-2-1-1767803594.7z",
+   "version": "1.2.1.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Classic 9mm Pack",
+   "modid": "94443",
+   "file": "P6 - Classic 9mm Pack (ESPLESS)-94443-1-3-2-1775785954.7z",
+   "version": "1.3.2.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Classic Brotherhood Combat Armor",
+   "modid": "84261",
+   "file": "Classic Brotherhood Combat Armor (JS)-84261-1-0-4-1704677695.zip",
+   "version": "1.0.4.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Classic Fallout 2 combat armor High resolution",
+   "modid": "76878",
+   "file": "Classic Fallout 2 combat armor High resolution-76878-1-01-1655015090.rar",
+   "version": "f1.01",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Classic Miniguns",
+   "modid": "93069",
+   "file": "P6 - Classic Miniguns (ESPLESS)-93069-3-0-1766259813.7z",
+   "version": "2.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Classic Props",
+   "modid": "92285",
+   "file": "Vanilla Style Toolbox Coloring-92285-1-1771699293.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Classic Stimpak - Replacer",
+   "modid": "94882",
+   "file": "Classic Stimpak - B42 Inject Patch-94882-V1-1765143816.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Classic combat armor replacer",
+   "modid": "80764",
+   "file": "Classic combat armor replacer-80764-1-0-0-1681311772.rar",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Classy Clutter Compilation",
+   "modid": "88919",
+   "file": "Classy Clutter Compilation-88919-V1-3-1728031049.zip",
+   "version": "1.3.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Clean Just Assorted Mods",
+   "modid": "82724",
+   "file": "Clean Just Assorted Mods-82724-1-2-1733074728.zip",
+   "version": "1.2.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Clean Vanilla Hud",
+   "modid": "70001",
+   "file": "Clean Vanilla Hud-70001-1-01-1729247216.zip",
+   "version": "f1.01",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Cleaner Classy Clutter Compilation Cabinets",
+   "modid": "94533",
+   "file": "Cleaner Classy Clutter Compilation Cabinets-94533-1-0-1762641391.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Climate Control - Rain",
+   "modid": "79661",
+   "file": "Climate Control - 3D Rain-79661-1-0-1673903164.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Climate Control NVSE",
+   "modid": "77205",
+   "file": "Climate Control NVSE-77205-1-0-1656185991.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Climate Control NVSE - Longer Weather Transitions",
+   "modid": "77205",
+   "file": "Longer Weather Transitions-77205-1-0-1656186140.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Clothes HD",
+   "modid": "85789",
+   "file": "Clothes HD - Brotherhood 2K-85789-1-0-1712010550.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Coffee Kettle - Replacer",
+   "modid": "73682",
+   "file": "01 - Coffee Kettle  - Dirty - 2k-73682-1-0-1631802723.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Collision Sphere Hider NVSE",
+   "modid": "95387",
+   "file": "Collision Sphere Hider NVSE-95387-1-0-1767176571.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Combat Lag Fix (NVSE)",
+   "modid": "71973",
+   "file": "Fast Weapon Lag Fix-71973-1-0-1617537597.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Compass Height Indicator",
+   "modid": "67068",
+   "file": "Compass Height Indicator-67068-2-0-1693172382.zip",
+   "version": "2.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Condition Meter Icons",
+   "modid": "91552",
+   "file": "Condition Meter Icons-91552-1-3-3-1763715382.rar",
+   "version": "1.3.3.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Consistent Addon Icons v5 - Challenges",
+   "modid": "94875",
+   "file": "Consistent Addon Icons v5 - Challenges-94875-2-1766078522.zip",
+   "version": "2.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Consistent Pip-Boy Icons v4",
+   "modid": "65046",
+   "file": "Consistent Pip-boy Icons v4-65046-4-5-1763934549.zip",
+   "version": "4.5.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Consistent Pip-Boy Icons v4 Addon",
+   "modid": "65046",
+   "file": "2. Consistent Addon Icons-65046-4-5-1707044161.7z",
+   "version": "4.5.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Consistent Pip-Boy Icons v5 - Addendumb",
+   "modid": "85024",
+   "file": "Consistent Pip-Boy Icons v5 - Addendumb-85024-3-1710266854.zip",
+   "version": "3.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Consistent Pip-Boy Icons v5 - Apparel",
+   "modid": "83248",
+   "file": "Consistent Pip-Boy Icons v5 - Apparel-83248-5-06-1764967470.zip",
+   "version": "f5.06",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Consistent Pip-Boy Icons v5 - DLC's Items",
+   "modid": "83629",
+   "file": "Consistent Pip-Boy Icons v5 - DLC's Items-83629-1-6-1714928213.zip",
+   "version": "1.6.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Consistent Pip-Boy Icons v5 - Dynamicon",
+   "modid": "85411",
+   "file": "Consistent Pip-Boy Icons v5 - Dynamicon-85411-3-1764966125.zip",
+   "version": "3.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Consistent Pip-Boy Icons v5 - Extension",
+   "modid": "83639",
+   "file": "Consistent Pip-Boy Icons v5 - Extension-83639-3-2-1708253304.7z",
+   "version": "3.2.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Consistent Pip-Boy Icons v5 - Framework Plugin",
+   "modid": "83432",
+   "file": "Consistent Pip-Boy Icons v5 - Framework Plugin-83432-5-07-1710266119.zip",
+   "version": "f5.07",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Consistent Pip-Boy Icons v5 - Items",
+   "modid": "82074",
+   "file": "Consistent Pip-Boy Icons v5 - Items-82074-5-06-1702319564.7z",
+   "version": "f5.06",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Consistent Pip-Boy Icons v5 - Perks",
+   "modid": "94343",
+   "file": "Consistent Pip-Boy Icons v5 - Perks-94343-85-icons-1766074311.zip",
+   "version": "85.0.0.0-icons",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Consistent Pip-Boy Icons v5 - Reputation",
+   "modid": "83840",
+   "file": "Consistent Pip-Boy Icons v5 - Reputation-83840-1-1700572932.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Consistent Pip-Boy Icons v5 - Stats (and Some Perks)",
+   "modid": "86122",
+   "file": "Stats (And Some Perks)-86122-8-1764238637.zip",
+   "version": "8.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Consistent Pip-Boy Icons v5 - Vault Girl Extension",
+   "modid": "84838",
+   "file": "Consistent Pip-Boy Icons v5 - Vault Girl Extension-84838-1-5-1769190647.zip",
+   "version": "1.5.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Consistent Pip-Boy Icons v5 - Weapons",
+   "modid": "82740",
+   "file": "Consistent Pip-Boy Icons v5 - Weapons-82740-5-02-1697460982.7z",
+   "version": "f5.02",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Consistent Pip-boy Icons Patches",
+   "modid": "65046",
+   "file": "3. CPI - Mod Patches-65046-4-01-1659422736.7z",
+   "version": "4.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Consistent Spread - Firearms Accuracy and Wobble Fix",
+   "modid": "77974",
+   "file": "ConsistentSpreadv1.3-77974-1-3-1703879377.zip",
+   "version": "1.3.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Console Paste Support",
+   "modid": "65906",
+   "file": "Console Paste-65906-2-3-1705873242.zip",
+   "version": "2.3.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Consumables Widget",
+   "modid": "91698",
+   "file": "Consumables Widget-91698-1-3-1757147442.rar",
+   "version": "1.3.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Contextual HUD Redone",
+   "modid": "94497",
+   "file": "Contextual HUD Redone-94497-1-0-2-2-1777582367.7z",
+   "version": "1.0.2.2",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Controller Support NVSE",
+   "modid": "71894",
+   "file": "Controller Support NVSE-71894-11-1629503385.7z",
+   "version": "11.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Cookable Grenades",
+   "modid": "81678",
+   "file": "lStewieAl - Cookable Grenades-81678-1-0-1692310563.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Cooper Howard reference - ESPless (TTW)",
+   "modid": "87954",
+   "file": "Cooper Howard reference-87954-1-0-1719493953.rar",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Courier Head Bandage",
+   "modid": "80476",
+   "file": "Courier Head Bandage-80476-v1-1679208865.rar",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Cryolator - 2k",
+   "modid": "89533",
+   "file": "LN2 - 2k-89533-1-0-1729439750.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "DEATHCLAW",
+   "modid": "92203",
+   "file": "DEATHCLAW 2K-92203-2-0-1747257595.7z",
+   "version": "2.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "DT Bypass Overhaul - espless",
+   "modid": "87938",
+   "file": "DT Bypass Overhaul - espless-87938-1-3-1734873069.zip",
+   "version": "1.3.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Dead Money - Sierra Madre Vending Machine Glowing Codes",
+   "modid": "84080",
+   "file": "Optional Passcard-84080-1-1-1767243419.7z",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Decaying Ferals",
+   "modid": "83726",
+   "file": "Decaying Ferals-83726-0-01-1699482598.7z",
+   "version": "f0.01",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Decent Duster",
+   "modid": "91962",
+   "file": "Decent Duster-91962-1-0-1745332406.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Decent LOD Kit",
+   "modid": "88979",
+   "file": "Decent LOD Kit-88979-1-11-1767363680.7z",
+   "version": "1.11.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Decent LOD Kit -- Skylines patch",
+   "modid": "88979",
+   "file": "Decent LOD Kit -- Skylines patch-88979-1-11-1767363770.7z",
+   "version": "1.11.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Depth Resolve - NVSE",
+   "modid": "93991",
+   "file": "Depth Resolve - NVSE-93991-1-3-1-1773247822.7z",
+   "version": "1.3.1.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Depth of Field Fix - NVSE",
+   "modid": "81200",
+   "file": "Depth of Field Fix-81200-1-2-1765473353.7z",
+   "version": "1.2.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Desert Natural Creatures",
+   "modid": "81493",
+   "file": "Desert Natural Creatures-81493-1-2-2-1744400268.rar",
+   "version": "1.2.2.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Desert Outskirts",
+   "modid": "94291",
+   "file": "Desert Outskirts-94291-1-1761139036.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Desolation Flora",
+   "modid": "25364",
+   "file": "Desolation Flora-25364-0-2-1673664769.zip",
+   "version": "0.2.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Detonators",
+   "modid": "91222",
+   "file": "P6 - Detonators (ESPLESS)-91222-3-0-1776137477.7z",
+   "version": "3.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Diagonal movement",
+   "modid": "64333",
+   "file": "Diagonal Movement 0.6b-64333-0-6b-1655024628.zip",
+   "version": "0.6.0.0b",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Different LOD mods little tweaks and additions",
+   "modid": "81981",
+   "file": "Different LOD mods little tweaks and additions-81981-1-4-1713793775.zip",
+   "version": "1.4.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Dog Sneak Animations",
+   "modid": "96002",
+   "file": "Dog Sneak Animations-96002-1-02-1769486591.7z",
+   "version": "f1.02",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Dogs and Coyote - Overhaul",
+   "modid": "89187",
+   "file": "00 - Dogs and Coyote - Overhaul-89187-1-1-1727126190.zip",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Dri - Classic 10mm Pistols Animation",
+   "modid": "94726",
+   "file": "Dri - Classic 10mm Pistols Animation-94726-1-4-1764884460.rar",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Dri - P6 - Chinese Assault Rifles (kNVSE)",
+   "modid": "97096",
+   "file": "NVAO_Patch-97096-1-0-1775061760.rar",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Dri - WAP 12.7mm Pistol",
+   "modid": "92738",
+   "file": "Dri - WAP 12.7mm Pistol-92738-1-1-1750973066.zip",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Drowning Visuals",
+   "modid": "84841",
+   "file": "Drowning Visuals-84841-2-1-1757478625.zip",
+   "version": "2.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Dusty Distance Redone",
+   "modid": "75183",
+   "file": "Dusty Distance Redone-75183-2-2-1756387913.zip",
+   "version": "2.2.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "EGT Files",
+   "modid": "71577",
+   "file": "EGT Files-71577-1-01-1766544748.rar",
+   "version": "f1.01",
+   "repo": "Nexus"
+  },
+  {
+   "name": "ETJ Caravan Shotguns",
+   "modid": "77492",
+   "file": "ETJ Caravan Shotguns-77492-1-0-1688370580.rar",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "EVE - Lite",
+   "modid": "89410",
+   "file": "EVE - Lite (Original Meshes)-89410-2-0-1751323504.7z",
+   "version": "2.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Earthblighted Tunnelers",
+   "modid": "84319",
+   "file": "Earthblighted Tunnelers-84319-0-01-1703987665.7z",
+   "version": "f0.01",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Ed-E Sneak Animations",
+   "modid": "94901",
+   "file": "Ed-E Sneak Animations-94901-1-0-1765067935.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Energy and Associates",
+   "modid": "95095",
+   "file": "Energy and Associates RTR patch-95095-0-11a-1770033129.7z",
+   "version": "0.11.0.0a",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Enhanced FOV (ESP Version)",
+   "modid": "92406",
+   "file": "Enhanced FOV (ESP)-92406-1-12-1765830764.7z",
+   "version": "1.12.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Enhanced Locomotion",
+   "modid": "88446",
+   "file": "Enhanced Locomotion-88446-1-22-1767253836.7z",
+   "version": "1.22.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Enhanced Movement",
+   "modid": "85459",
+   "file": "Enhanced Movement-85459-1-43-1769554260.7z",
+   "version": "1.43.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Enhanced Spanner ESPLESS",
+   "modid": "93044",
+   "file": "Base-93044-1-1-1753391473.zip",
+   "version": "d2026.1.31.0",
+   "repo": ""
+  },
+  {
+   "name": "Essential Caravan Merchants",
+   "modid": "79005",
+   "file": "Essential Caravan Merchants-79005-1-1668469773.rar",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Euclid's C-Finder Retexture",
+   "modid": "68624",
+   "file": "Euclid's C-Finder Retexture-68624-v1-1586308983.rar",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Explosives",
+   "modid": "93058",
+   "file": "Explosives (ESPLESS)-93058-1-1-1766425633.7z",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Exterior Emittance Fix - NVSE",
+   "modid": "80443",
+   "file": "External Emittance Fix-80443-1-31-1772535555.7z",
+   "version": "1.31.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Extra Goodies - TTW",
+   "modid": "91038",
+   "file": "Optional - Extra Goodies - TTW-91038-2-4-1771175979.7z",
+   "version": "2.4.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Eyes of Torment - Ghost People Retexture",
+   "modid": "83768",
+   "file": "Eyes of Torment - Ghost People Retexture-83768-0-01-1699826217.7z",
+   "version": "f0.01",
+   "repo": "Nexus"
+  },
+  {
+   "name": "FNV Clean Animations - 12.7mm Submachine Gun",
+   "modid": "79670",
+   "file": "FNV Clean Animations - 12.7mm Submachine Gun-79670-1-0-1-1673998390.rar",
+   "version": "1.0.1.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "FNV Clean Animations - Red Glare",
+   "modid": "92261",
+   "file": "FNV Clean Animations - Red Glare-92261-1-0-1747348525.rar",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "FNV Clean Animations - Throwing Weapons Pack",
+   "modid": "91374",
+   "file": "NVAO - Throwverhaul-91374-1-1-1744380118.rar",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "FNV Clean Animations - Zeta Weapons Pack (TTW)",
+   "modid": "93172",
+   "file": "FNV Clean Animations - Zeta Weapons Pack-93172-1-0-1754160658.rar",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "FNV LOD Supplementation",
+   "modid": "72099",
+   "file": "FNV LOD Supplementation-72099-Overpass0-01-1629289300.zip",
+   "version": "Overpass0.01",
+   "repo": "Nexus"
+  },
+  {
+   "name": "FNV Mod Limit Fix",
+   "modid": "68714",
+   "file": "MLF-68714-6-1774425920.7z",
+   "version": "6.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "FO4 Enhanced Blood Textures Screen Blood Subtle",
+   "modid": "74067",
+   "file": "FO4 Enhanced Blood Textures Screen Blood Subtle-74067-1-1-1634418492.rar",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "FaceGen Tint Fixes for TTW",
+   "modid": "71577",
+   "file": "FaceGen Tint Fixes for TTW-71577-1-1-1-1766544512.rar",
+   "version": "1.1.1.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Faction Armor Indicator - ESPless",
+   "modid": "93904",
+   "file": "Faction Armor Indicator - ESPless-93904-1-2-1-1767817488.zip",
+   "version": "1.2.1.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Fallout 2 combat armor mark II (green textures) v1.0.0.3",
+   "modid": "78947",
+   "file": "Fallout 2 combat armor mark II (green textures) v1.0.0.3-78947-1-0-0-3-1670701678.zip",
+   "version": "1.0.0.3",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Fallout 3 TTW Interior Optimization Project",
+   "modid": "85909",
+   "file": "Fallout 3 Interior Optimization Project-85909-1-90-1772326061.7z",
+   "version": "1.90.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Fallout 4 Capital Wasteland Swampfolk",
+   "modid": "92118",
+   "file": "Swampfolk-92118-1-0-1746387669.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Fallout 76 Loading Menu",
+   "modid": "85663",
+   "file": "Extras - Vault Door-85663-Extras-1711650176.7z",
+   "version": "Extras",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Fallout Alpha Rendering Tweaks - NVSE",
+   "modid": "80316",
+   "file": "Fallout Alpha Rendering Tweaks-80316-2-5-2-1710935866.7z",
+   "version": "2.5.2.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Fallout Texture Overhaul - Robots - ED-E",
+   "modid": "86686",
+   "file": "FTO - Robots - ED-E 2K-86686-1-0-1715182963.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Fallout Texture Overhaul - Robots - Eyebot",
+   "modid": "86673",
+   "file": "FTO - Robots - Eyebot 2K-86673-1-0-1715098642.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Fallout Texture Overhaul - Robots - Mister Gutsy",
+   "modid": "86565",
+   "file": "FTO - Robots - Mister Gutsy 2K-86565-1-0-1714827286.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Fallout Texture Overhaul - Robots - Mister Handy",
+   "modid": "86528",
+   "file": "FTO - Robots - Mister Handy 2K-86528-1-0-1714752682.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Fallout Texture Overhaul - Robots - Protectron",
+   "modid": "86774",
+   "file": "FTO - Robots - Protectron 2K-86774-1-0-1715454903.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Fallout Texture Overhaul - Robots - Robobrain",
+   "modid": "86879",
+   "file": "FTO - Robots - Robobrain 2K-86879-1-1-1715780802.7z",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Fallout Texture Overhaul - Robots - Sentry bot",
+   "modid": "86606",
+   "file": "FTO - Robots - Sentry bot 4K-86606-1-0-1714924374.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Fallout Texture Overhaul - Robots - Sentry turrets",
+   "modid": "86644",
+   "file": "FTO - Robots - Sentry turrets 4K-86644-1-0-1715012900.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Faster Sleep Wait",
+   "modid": "66785",
+   "file": "Faster Sleep Wait-66785-2-0-1693172568.zip",
+   "version": "2.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Faster Start Menu",
+   "modid": "67811",
+   "file": "Faster Start Menu-67811-2-0-1693172473.zip",
+   "version": "2.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Female Pipboy Fixed - Ultimate Edition",
+   "modid": "87642",
+   "file": "Female Pipboy Fixed - Ultimate Edition-87642-1-01-1770320930.7z",
+   "version": "f1.01",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Feminine Sound Variants - ESPless",
+   "modid": "85823",
+   "file": "Different Aaah-85823-1-0b-1712569549.rar",
+   "version": "1.0.0.0b",
+   "repo": "Nexus"
+  },
+  {
+   "name": "First Generation Fawkes",
+   "modid": "79167",
+   "file": "1stgenfawkes-79167-1-0-1669954959.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Flare Guns (Vanilla Plus)",
+   "modid": "91931",
+   "file": "P6 - FlareGuns (Vanilla Plus Version)-91931-3-0-1770524415.7z",
+   "version": "3.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Fog-based Object Culling",
+   "modid": "79516",
+   "file": "Fog-based Object Culling-79516-2-1673628097.7z",
+   "version": "2.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Follower Formula Redone",
+   "modid": "71490",
+   "file": "Follower Formula Redone-71490-2-1-2-1-1775693564.7z",
+   "version": "2.1.2.1",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Freeside Facelift LITE",
+   "modid": "72411",
+   "file": "Freeside Facelift LITE-72411-1-6-1686077585.7z",
+   "version": "1.6.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Freeside Facelift Lite Patch ESPless",
+   "modid": "94301",
+   "file": "Freeside Facelift Lite Patch ESPless-94301-1-01-1761551216.7z",
+   "version": "f1.01",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Freeside Facelift Patch",
+   "modid": "93496",
+   "file": "Freeside Facelift Patch-93496-1-0-1-1758039214.7z",
+   "version": "Facelift-1.0.1",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Functional Post Game Ending Lite",
+   "modid": "73668",
+   "file": "Functional Post Game Ending Lite-73668-7-3-1772809235.zip",
+   "version": "7.3.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Gas Trap Performance Fix",
+   "modid": "88587",
+   "file": "Gas Trap Performance Fix-88587-1-5-1751841757.zip",
+   "version": "1.5.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Gauntlets Debulked",
+   "modid": "80615",
+   "file": "GauntletsDebulked-80615-1-0-1680348309.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Gauss Rifle Texture Tweak",
+   "modid": "79825",
+   "file": "Gauss Rifle Texture Tweak-79825-1-1675119628.rar",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Gloomy Graves",
+   "modid": "92732",
+   "file": "Gloomy Graves - 1k-92732-1-0-1750843137.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Glowing Ranger Visors",
+   "modid": "86329",
+   "file": "Glowing Ranger Visors (Black Visors)-86329-1-2-1714279177.rar",
+   "version": "1.2.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Gomorrah Imposter",
+   "modid": "92159",
+   "file": "Gomorrah Imposter-92159-1-1-1752848247.zip",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Goodies",
+   "modid": "91028",
+   "file": "Goodies-91028-2-4-1-3-1777420484.7z",
+   "version": "2.4.1.3",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Goodies - Root N' Loot Patch",
+   "modid": "77674",
+   "file": "Goodies - Root N' Loot Patch-77674-45-1746974489.zip",
+   "version": "45.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Goodies - TTW",
+   "modid": "91038",
+   "file": "Main - Goodies - TTW-91038-2-4-1-1-1771343701.7z",
+   "version": "2.4.1.1",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Grenade Launcher - 3rd person bug fix",
+   "modid": "84375",
+   "file": "Grenade Launcher animation fix - knvse-84375-1-1704322065.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Grenade Launcher Redux",
+   "modid": "78284",
+   "file": "FO4 Grenade Launcher and Holorifle Scriptrunner-78284-1-1-1-1-1662492445.rar",
+   "version": "1.1.1.1",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Grenade Machineguns Reborn - Weapon Overhaul",
+   "modid": "74793",
+   "file": "Grenade Machineguns Reborn (2K)-74793-1-0-1640708610.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Grenade Machineguns Reborn ESP-Less",
+   "modid": "95305",
+   "file": "GMG Reborn ESP-Less-95305-V1-1766764067.rar",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Grenade Rifle Beautification",
+   "modid": "94262",
+   "file": "Grenade Rifle Beautification 1.1a-94262-1-1a-1761187232.rar",
+   "version": "1.1.0.0a",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Gun Runners' Arsenal - Unique Weapons Relocated for TTW",
+   "modid": "84146",
+   "file": "GRA - Unique Weapons Relocated for TTW-84146-Final-1763677512.rar",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Gun and Friends",
+   "modid": "93026",
+   "file": "3 - Gun and Friends TTW-93026-1-21a-1770544196.7z",
+   "version": "1.211.0.0a",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Gutsy Handy Animated Eyes",
+   "modid": "23533",
+   "file": "Gutsy Handy Animated Eyes-23533-2-02-1682572391.rar",
+   "version": "f2.02",
+   "repo": "Nexus"
+  },
+  {
+   "name": "HD DogGod2k",
+   "modid": "90550",
+   "file": "HD DogGod2k-90550-1-0-1736618053.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "HD teeth 3.0",
+   "modid": "53695",
+   "file": "HD teeth 3.0-53695-3-0.7z",
+   "version": "3.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "HIPControl",
+   "modid": "81967",
+   "file": "HIPControl-81967-0-1b3-1688591694.7z",
+   "version": "0.1.0.0b3",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Harold Retextured (TTW)",
+   "modid": "83716",
+   "file": "Harold 2K-83716-1-1-1699461842.zip",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Heaviin's Desperado Cowboyhat Retextured",
+   "modid": "79092",
+   "file": "Heaviin's Desperado Cowboyhat Retextured-79092-1-0-1669312885.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Height Indicator Tweaks",
+   "modid": "77674",
+   "file": "Height Indicator Tweaks-77674-32-1733286509.zip",
+   "version": "32.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Hellfire Power Armor",
+   "modid": "95248",
+   "file": "Hellfire Power Armor-95248-1-0-1766501936.rar",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Hidden Valley Overhauled",
+   "modid": "70859",
+   "file": "Hidden Valley Overhauled-70859-1-4-1686529965.zip",
+   "version": "1.4.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "High Priority Core",
+   "modid": "88898",
+   "file": "High Priority Core - without NVMIM-88898-2-8-1744867945.zip",
+   "version": "2.8.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "High Priority LOD - TTW",
+   "modid": "88898",
+   "file": "High Priority LOD - TTW-88898-2-5-2-1728923128.zip",
+   "version": "2.5.2.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "High Priority Trees - Vanilla",
+   "modid": "88898",
+   "file": "High Priority Trees - Vanilla-88898-2-7-1744698488.zip",
+   "version": "2.7.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "High Res Local Maps",
+   "modid": "77963",
+   "file": "High Res Local Maps-77963-1-2-1661794525.7z",
+   "version": "1.2.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "High Res Water",
+   "modid": "64686",
+   "file": "High Res Water-64686-1-7-1669694795.7z",
+   "version": "1.7.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "High Resolution Screens",
+   "modid": "77989",
+   "file": "High Resolution Screens-77989-1-2-1771538155.7z",
+   "version": "1.2.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Hit - B42 Interact Animation Pack",
+   "modid": "83096",
+   "file": "Hit - B42 Interact Animation Pack-83096-1-01-1695579668.7z",
+   "version": "f1.01",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Hit - Binoculars Anim Set",
+   "modid": "81154",
+   "file": "Hit - Binoculars Anim Set-81154-1-0-1684212207.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Hit - Chinese Officer Sword Anim Set",
+   "modid": "77128",
+   "file": "Hit - Chinese Officer Sword Anim Set-77128-1-0-1655717645.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Hit - Codac R9000 Anim Set",
+   "modid": "81170",
+   "file": "Hit - Codac R9000 Anim Set-81170-1-0-1684324237.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Hit - Weighty Deathclaws",
+   "modid": "91358",
+   "file": "Hit - Weighty Deathclaws-91358-1-1741727386.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Holorifle Redux",
+   "modid": "69607",
+   "file": "Holorifle Redux-69607-2-0-1598272300.zip",
+   "version": "2.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Holorifle Redux Plus",
+   "modid": "90491",
+   "file": "Holorifle Redux Plus-90491-1-0-1736067837.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Home and Safehouse Tweaks - TTW",
+   "modid": "74391",
+   "file": "Home and Safehouse Tweaks-74391-22-1759713901.zip",
+   "version": "22.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Honest Hearts - Cave Rain Sound Fix",
+   "modid": "90744",
+   "file": "Honest Hearts - Cave Rain Sound Fix-90744-1-0-1738017303.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Hunting Shotguns",
+   "modid": "96878",
+   "file": "P6 - Hunting Shotguns (ESPLESS)-96878-1-0-1773353094.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "ISControl",
+   "modid": "75417",
+   "file": "ISControl-75417-2-3-1688602677.7z",
+   "version": "2.3.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Immersive Dog Tag Fist Retexture",
+   "modid": "72616",
+   "file": "mmersive Dog Tag Fist Retexture-72616-1-0-1623271728.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Immersive Pickup Sound - Remastered",
+   "modid": "61815",
+   "file": "Immersive Pickup Sound - Remastered-61815-1-0-1734106104.rar",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Immersive Pickup Sounds Even More Patched - TTW",
+   "modid": "89062",
+   "file": "Immersive Pickup Sounds Remastered - TTW Patch-89062-2-0-1763733866.7z",
+   "version": "2.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Improved Console (NVSE)",
+   "modid": "70801",
+   "file": "Improved Console-70801-3-1702935922.7z",
+   "version": "3.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Improved Desperado Hat",
+   "modid": "73301",
+   "file": "More Hat-73301-2-1-1677455590.7z",
+   "version": "2.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Improved Heavy Weapons Textures",
+   "modid": "56314",
+   "file": "Improved Heavy Weapons Textures 1.5-56314-1-5.7z",
+   "version": "1.5.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Improved Highways",
+   "modid": "93430",
+   "file": "Improved Highways-93430-1-0-0-1762185826.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Improved Vertibird Sounds",
+   "modid": "90799",
+   "file": "Improved Vertibird Sounds-90799-1-0-1738361829.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Instant and Faster Pipboy (No Stutter)",
+   "modid": "85294",
+   "file": "Instant Pipboy-85294-1-25-1767253572.7z",
+   "version": "1.25.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Interior Rain",
+   "modid": "79656",
+   "file": "Interior Rain - TTW-79656-1-0-1673893822.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Interiors Improved - Vault 21",
+   "modid": "84082",
+   "file": "Interiors Improved - Vault 21-84082-1-0-1702492042.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Items Transformed - Enhanced Meshes (ITEM)",
+   "modid": "85622",
+   "file": "ITEM-85622-3-0-1754402452.zip",
+   "version": "3.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "JAM - JLM Hide Fix",
+   "modid": "90618",
+   "file": "JAM - JLM Hide Fix-90618-1-0-1-1737070038.zip",
+   "version": "1.0.1.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "JAM - Just Assorted Mods",
+   "modid": "66666",
+   "file": "Just Assorted Mods-66666-4-6-1717763151.7z",
+   "version": "4.6.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "JIP Improved Recipe Menu",
+   "modid": "59638",
+   "file": "JIP Improved Recipe Menu-59638-1-20-1546213519.7z",
+   "version": "1.20.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "JIP LN NVSE Plugin",
+   "modid": "58277",
+   "file": "JIP LN NVSE Plugin-58277-57-30-1716662080.7z",
+   "version": "57.30.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "John BB Gun Animations",
+   "modid": "95795",
+   "file": "John BB Gun Animations-95795-1-0-1768478134.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "John Dart Gun Animations",
+   "modid": "95245",
+   "file": "John Dart Gun Animations-95245-1-02-1768478290.zip",
+   "version": "f1.02",
+   "repo": "Nexus"
+  },
+  {
+   "name": "John SMMG Animations",
+   "modid": "95221",
+   "file": "John SMMG Animations-95221-1-01-1768478351.zip",
+   "version": "f1.01",
+   "repo": "Nexus"
+  },
+  {
+   "name": "JohnnyGuitar NVSE",
+   "modid": "66927",
+   "file": "JohnnyGuitar NVSE-66927-5-25a-1777283570.zip",
+   "version": "5.25.0.0a",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Just Loot Menu",
+   "modid": "68084",
+   "file": "Just Loot Menu-68084-4-4-1648914212.7z",
+   "version": "4.4",
+   "repo": null
+  },
+  {
+   "name": "KEYWORDS",
+   "modid": "83088",
+   "file": "KEYWORDS-83088-1-01-1695964898.7z",
+   "version": "f1.01",
+   "repo": "Nexus"
+  },
+  {
+   "name": "King of the Ring LE",
+   "modid": "98254",
+   "file": "King of the Ring LE 98254 1.0 2026-06-30T18-33Z na6I4C0Y.7z",
+   "version": "1.0",
+   "repo": null
+  },
+  {
+   "name": "Kitchen Set",
+   "modid": "72786",
+   "file": "Kitchen Set - Base-72786-1-0-1624231245.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "LAER",
+   "modid": "92918",
+   "file": "P6 - L.A.E.R (ESPLESS)-92918-3-0-1770771431.7z",
+   "version": "3.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "LOD Fixes and Improvements - NVSE",
+   "modid": "84171",
+   "file": "LOD Fixes and Improvements - NVSE-84171-1-33-1745245979.7z",
+   "version": "1.33.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "LOD Flicker Fix - NVSE",
+   "modid": "91705",
+   "file": "LOD Flicker Fix - NVSE-91705-1-2-1-1761791245.7z",
+   "version": "1.2.1.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "LOD additions and improvements",
+   "modid": "61206",
+   "file": "LODadditions-61206-1-07-1604265497.7z",
+   "version": "d2022.12.18.0",
+   "repo": ""
+  },
+  {
+   "name": "LODIFY - Level of detail improvement for your Fallout (TTW And NV Lods)",
+   "modid": "84165",
+   "file": "LODIFY FNV Wall_SoGB Editon-84165-0-8-1-1708270337.7z",
+   "version": "0.8.1.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Landscape Texture Improvements",
+   "modid": "83425",
+   "file": "Landscape Texture Improvements-83425-1-5-1745027108.zip",
+   "version": "1.5.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Less Glowing Glow Sights - 12.7mm",
+   "modid": "96263",
+   "file": "Less Glowing Glow Sights - 12.7mm-96263-1-0-1770514785.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Less Tedious TTW",
+   "modid": "92013",
+   "file": "LEss Tedious TTW-92013-1-1-1765938798.zip",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Less Tedious TTW - Armor Balance for Creatures",
+   "modid": "92013",
+   "file": "Less Tedious TTW - Armor Balance for Creatures-92013-1-1-1765938924.zip",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Lighting Enhanced Normal Textures (LENT)",
+   "modid": "93697",
+   "file": "LENT-93697-2-2-1757839903.zip",
+   "version": "2.2.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Lights of Vegas - Pollution",
+   "modid": "93491",
+   "file": "Lights of Vegas - Pollution-93491-2-0-1756494567.zip",
+   "version": "2.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Lights of Vegas - Signage",
+   "modid": "93491",
+   "file": "Lights of Vegas - Signage-93491-2-1-1756651485.zip",
+   "version": "2.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Lived-In Freeside",
+   "modid": "93496",
+   "file": "Lived-In Freeside-93496-1-0-2-1756305033.7z",
+   "version": "1.0.2.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Lived-In New Vegas",
+   "modid": "95255",
+   "file": "Lived-In New Vegas-95255-1-0-3-2-1769792009.7z",
+   "version": "1.0.3.2",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Lived-In Strip Courtyard",
+   "modid": "96132",
+   "file": "Lived-In Strip Courtyard-96132-1-53-1769910966.rar",
+   "version": "1.53.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Local Map Overhaul",
+   "modid": "88533",
+   "file": "Local Map Overhaul-88533-3-0-1759780357.zip",
+   "version": "3.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Lore Friendly 1st Recon ESPless",
+   "modid": "91637",
+   "file": "Lore Friendly 1st Recon ESPless-91637-1-04-1761265332.7z",
+   "version": "f1.04",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Lucky 38 Exterior Remastered",
+   "modid": "81005",
+   "file": "Lucky 38 Exterior Remastered 1.1-81005-1-1-1683419576.zip",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Lucky 38 Exterior Remastered - Compatibility Edition",
+   "modid": "86590",
+   "file": "Lucky 38 Exterior Remastered - Compatibility Editi-86590-3-0-1756495318.zip",
+   "version": "3.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Lucky 38 Exterior Remastered darker mesh",
+   "modid": "81005",
+   "file": "Darker Night Mesh-81005-1-0-1683419651.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Lucky 38 Lighting Overhaul",
+   "modid": "95878",
+   "file": "Lucky 38 Lighting Overhaul-95878-1-0-1768860337.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Lucky 38 Lights Redone",
+   "modid": "73273",
+   "file": "Lucky 38 Lights Redone - Silver-73273-Optional-1644119419.zip",
+   "version": "Optional",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Lucky 38 Mojave View - ESPless",
+   "modid": "96444",
+   "file": "Lucky 38 Mojave View - Optional Meshes-96444-1-0-0-1771340072.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Lucky Star Necklace",
+   "modid": "89380",
+   "file": "Lucky Star Necklace-89380-1-1-1732382370.7z",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Lumen - Ambient Lighting",
+   "modid": "81060",
+   "file": "Lumen 2.0-81060-2-2-2-1760397250.zip",
+   "version": "2.2.2.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Lumen - Physically Based Beverages Patch",
+   "modid": "81060",
+   "file": "Lumen - Physically Based Beverages Patch-81060-1-0-1686646813.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "MAC-10 F3 TTW",
+   "modid": "90284",
+   "file": "MAC-10 F3 TTW-90284-5-0-1767796777.zip",
+   "version": "5.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "MAPMO - Main and Pause Menus Overhaul",
+   "modid": "74365",
+   "file": "Main And Pause Menus Overhaul-74365-6-3-1770076426.7z",
+   "version": "6.3.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "MCM Extender",
+   "modid": "93642",
+   "file": "MCM Extender-93642-1-5-5-1775186612.zip",
+   "version": "1.5.5.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Map Marker Icons",
+   "modid": "83575",
+   "file": "Map Marker Icons-83575-2-2-1698593036.7z",
+   "version": "2.2.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Marginally Less Bald 'Frazzled' Hairstyle",
+   "modid": "88760",
+   "file": "Frazzled Texture Edit-88760-0-1-1723909344.zip",
+   "version": "0.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "McCarran Field Sign Lit All Night",
+   "modid": "81693",
+   "file": "McCarranFieldSignScheduleFix-81693-0-0-9-1689492616.7z",
+   "version": "0.0.9.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Mechanical Power Armor Gloves",
+   "modid": "95248",
+   "file": "Mechanical Power Armor Gloves-95248-1-0-1766501731.rar",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Melee weapons",
+   "modid": "92350",
+   "file": "Melee Weapons - B42s Replacers (ESPLESS)-92350-2-5A-1772667543.7z",
+   "version": "2.5.0.0A",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Menace of The New West",
+   "modid": "78217",
+   "file": "Menace of The New West-78217-1-2-1709101271.7z",
+   "version": "1.2.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Menu Search",
+   "modid": "81743",
+   "file": "lStewieAl - Menu Search-81743-1-0-1692310380.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Mesh Replacer - Billiards",
+   "modid": "89296",
+   "file": "Mesh Replacer - Billiards-89296-1-01-1728057145.zip",
+   "version": "f1.01",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Meshes and Collision - Totally Enhanced Nifs (MAC-TEN)",
+   "modid": "83815",
+   "file": "MAC-10-83815-14-5-1768005024.zip",
+   "version": "14.5.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Micro Clutter",
+   "modid": "74267",
+   "file": "Micro Clutter-74267-1-4-1771392921.zip",
+   "version": "1.4.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Miscellaneous Windows",
+   "modid": "85573",
+   "file": "Miscellaneous Windows-85573-1-0-1711994674.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Missile Launchers",
+   "modid": "94334",
+   "file": "P6 - Missile Launchers (ESPLESS)-94334-2-4A-1768002893.7z",
+   "version": "2.4.0.0A",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Mo'Hair - Vanilla Haircuts Expansion",
+   "modid": "78553",
+   "file": "MoHair - Vanilla Haircuts Expansion-78553-1-5-1-1713945261.rar",
+   "version": "1.5.1.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Models_Replacement",
+   "modid": "89608",
+   "file": "Models_Replacement-89608-2-3-9-1772562997.zip",
+   "version": "2.3.9.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Modern Night Vision",
+   "modid": "84991",
+   "file": "Modern Night Vision-84991-5-1-1-1773774642.zip",
+   "version": "5.1.1.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Mojave Mountain Ranges",
+   "modid": "95940",
+   "file": "Mojave Mountain Ranges LOD Files-95940-1-1LOD-1771430766.rar",
+   "version": "1.1.0.0LOD",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Mojave Mountains",
+   "modid": "95819",
+   "file": "Alternate Meshes-95819-1-0-1-1769011025.zip",
+   "version": "1.0.1.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Mojave Scenery Overhaul",
+   "modid": "89867",
+   "file": "Mojave Scenery Overhaul-89867-1-8-1759850528.7z",
+   "version": "1.8.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Mojave Scenery Overhaul - TTW Activators",
+   "modid": "77674",
+   "file": "Mojave Scenery Overhaul - TTW Activators-77674-43-1745286226.zip",
+   "version": "43.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Mojave Skylines - Exteriors",
+   "modid": "91853",
+   "file": "Mojave Skylines - Exteriors-91853-2-2-1756650122.zip",
+   "version": "2.2.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Mojave Skylines - Lights of Vegas - Distant Lights",
+   "modid": "93491",
+   "file": "Lights of Vegas - Distant Lights-93491-2-0-1756494501.zip",
+   "version": "2.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Mojave Skylines - Lights of Vegas Windows fix",
+   "modid": "94347",
+   "file": "Mojave Skylines - Lights of Vegas Windows fix-94347-1-0-1761515865.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "More LODs Additions and fixes",
+   "modid": "81751",
+   "file": "More LODs NMC Satellite dish lod patch-81751-1-0-1712731886.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Morinn's Upscaled Vanilla Armor Textures (MUVAT)",
+   "modid": "84282",
+   "file": "MUVAT - v0.6 (2K)-84282-0-6-1710286278.7z",
+   "version": "0.6.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Mothership Zeta Crew Alien Weapon Retexture",
+   "modid": "18490",
+   "file": "Mothership Zeta Crew Alien Weapon Retexture-18490--5.rar",
+   "version": ".5",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Much Needed LOD",
+   "modid": "64805",
+   "file": "Much Needed LOD-64805-1-2.7z",
+   "version": "1.2.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Muzzle Flash Light Fix - NVSE",
+   "modid": "81201",
+   "file": "Muzzle Flash Light Fix-81201-2-1771540121.7z",
+   "version": "2.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "NCR salvaged power armor backpack animation",
+   "modid": "68530",
+   "file": "NCR salvaged power armor backpack animation-68530-1-00-1584928035.rar",
+   "version": "f1.00",
+   "repo": "Nexus"
+  },
+  {
+   "name": "NPC Accuracy Manager Extended Base Preset",
+   "modid": "89059",
+   "file": "NPC Accuracy Manager Extended Base Preset-89059-1-0-1725925557.rar",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "NPCs Sprint kNVSE - ESPless",
+   "modid": "83745",
+   "file": "NPCs Sprint kNVSE - ESPless-83745-1-32-1766311829.7z",
+   "version": "1.32.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "NV Gutsy Handy Animated Eyes",
+   "modid": "66641",
+   "file": "NV Gutsy Handy Animated Eyes_SMIM_patch-66641-3-00-1663543578.rar",
+   "version": "f3.00",
+   "repo": "Nexus"
+  },
+  {
+   "name": "NVAO Melee - B42 Loot Patch",
+   "modid": "88830",
+   "file": "B42 Loot Patch-88830-1-0-2-1733694291.rar",
+   "version": "1.0.2.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "NVCS Vanilla Weights",
+   "modid": "68776",
+   "file": "NVCS Vanilla Weights-68776-13-1675087221.7z",
+   "version": "13.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "NVSE",
+   "modid": "67883",
+   "file": "New Vegas Script Extender (xNVSE)-67883-6-4-7-1776392402.7z",
+   "version": "6.4.7.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "NVTF - New Vegas Tick Fix",
+   "modid": "66537",
+   "file": "NVTF-66537-10-61-1756195258.7z",
+   "version": "10.61.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "NVWillow TTW Patch by SpringHeelJon",
+   "modid": "41779",
+   "file": "NVWillow TTW Patch by SpringHeelJon-41779-1-10-1677010408.zip",
+   "version": "1.10",
+   "repo": null
+  },
+  {
+   "name": "NVWillow v1.10",
+   "modid": "41779",
+   "file": "NVWillow v1.10-41779-1-10.zip",
+   "version": "1.10",
+   "repo": null
+  },
+  {
+   "name": "Nail Gun Retexture",
+   "modid": "66086",
+   "file": "Nail Gun Re-Texture-66086-1-1-1651958647.zip",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Nail Gun Semi Auto Rework",
+   "modid": "74465",
+   "file": "Nail Gun Semi Auto-74465-1fix-1637621903.rar",
+   "version": "1.0.0.0fix",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Natural Duster Coats",
+   "modid": "78260",
+   "file": "Natural Duster Coats-78260-1-52-1709106394.7z",
+   "version": "1.52.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Navmesh Overhaul",
+   "modid": "81003",
+   "file": "Navmesh Overhaul-81003-6-0-1714019262.zip",
+   "version": "6.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Neglected Weapon Buff",
+   "modid": "87937",
+   "file": "Neglected Weapon Buff-87937-1-0-1719407750.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Neglected Weapon Texture Tweaks",
+   "modid": "72434",
+   "file": "Neglected Weapon Texture Tweaks (4k-2k)-72434-1-1-1623610063.zip",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "New Vegas Animation Overhaul (NVAO) - rockvisions",
+   "modid": "94507",
+   "file": "10mm Pistol Iron Sights Hotfix-94507-1-2-2-1767471574.rar",
+   "version": "1.2.2.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "New Vegas Animation Overhaul - Melee",
+   "modid": "88830",
+   "file": "New Vegas Animation Overhaul - Melee-88830-1-0-3-1741455012.7z",
+   "version": "d2026.1.12.0",
+   "repo": ""
+  },
+  {
+   "name": "New Vegas Animation Overhaul Guns - Hotfixes",
+   "modid": "86354",
+   "file": "Various Hotfixes-86354-1-1-3-1746663620.rar",
+   "version": "1.1.3.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "New Vegas Animation overhaul - Guns",
+   "modid": "86354",
+   "file": "New Vegas Animation overhaul - Guns-86354-1-1-1736376123.zip",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "New Vegas Bounties I LE",
+   "modid": "77108",
+   "file": "New Vegas Bounties I LE-77108-1-4-1675535048.7z",
+   "version": "1.4",
+   "repo": null
+  },
+  {
+   "name": "New Vegas Bounties I LE TTW",
+   "modid": "77108",
+   "file": "New Vegas Bounties I LE TTW-77108-1-4-1676059973.7z",
+   "version": "1.4",
+   "repo": null
+  },
+  {
+   "name": "New Vegas Haircut",
+   "modid": "74956",
+   "file": "(New) Vegas Haircut-74956-25-17-01-1737135356.zip",
+   "version": "25.1.17.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "New Vegas Interior Optimization Patches",
+   "modid": "96267",
+   "file": "ESM Mod Patch Collection-96267-1-095-1773455644.7z",
+   "version": "f1.095",
+   "repo": "Nexus"
+  },
+  {
+   "name": "New Vegas Interior Optimization Project",
+   "modid": "96267",
+   "file": "New Vegas Interior Optimization Project-96267-1-091-1772823804.7z",
+   "version": "f1.091",
+   "repo": "Nexus"
+  },
+  {
+   "name": "New Vegas Interior Optimization Project (McCarran Concourse)",
+   "modid": "96267",
+   "file": "Standalone McCarran Concourse Optimization-96267-1-093-1773284762.7z",
+   "version": "f1.093",
+   "repo": "Nexus"
+  },
+  {
+   "name": "New Vegas Killer LE",
+   "modid": "78427",
+   "file": "New Vegas Killer LE-78427-1-1-1675535477.7z",
+   "version": "1.1",
+   "repo": null
+  },
+  {
+   "name": "New Vegas Palm Trees Enhanced",
+   "modid": "83261",
+   "file": "New Vegas Palm Trees Enhanced-83261-2-0-1763023168.zip",
+   "version": "2.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "New Vegas Plastic Surgeons",
+   "modid": "78891",
+   "file": "New Vegas Plastic Surgeons-78891-1-5-1670698799.zip",
+   "version": "1.5.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "New Vegas Suburban Overhaul",
+   "modid": "80526",
+   "file": "New Vegas Suburban Overhaul-80526-1-1-1738902381.zip",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "NewVegasBountiesIIILE",
+   "modid": "95103",
+   "file": "NewVegasBountiesIIILE-95103-Beta2-1774820097.7z",
+   "version": "Beta2",
+   "repo": null
+  },
+  {
+   "name": "NewVegasBountiesIILE",
+   "modid": "95101",
+   "file": "NewVegasBountiesIILE-95101-Beta2-1774819955.7z",
+   "version": "Beta2",
+   "repo": null
+  },
+  {
+   "name": "NewVegasKillerLETTW",
+   "modid": "78427",
+   "file": "NewVegasKillerLETTW-78427-1-1-1675535590.7z",
+   "version": "1.1",
+   "repo": null
+  },
+  {
+   "name": "No More Useless Chem Sets",
+   "modid": "83968",
+   "file": "No More Useless Chem Sets - ESPless-83968-1-1701642040.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "No Naked Caravaneers",
+   "modid": "92229",
+   "file": "No Naked Caravaneers-92229-1-1-0-1755006004.zip",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "No Random Enclave Hellfire trooper Spawns (TTW)",
+   "modid": "71671",
+   "file": "No Random Hellfire Spawns-71671-1-1615460816.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "No Stealthboy In Power Armor",
+   "modid": "79633",
+   "file": "No Stealthboys in Power Armor-79633-1-02-1681957234.rar",
+   "version": "f1.02",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Nuclear Core",
+   "modid": "88902",
+   "file": "Nuclear Core-88902-4-5-3-1756651223.7z",
+   "version": "4.5.3.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Nuclear Trees - Desolation Flora Patch",
+   "modid": "88902",
+   "file": "Nuclear Trees - Desolation Flora Patch-88902-4-0-1728463150.zip",
+   "version": "4.0.1.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Nuclear Trees - Vanilla",
+   "modid": "88902",
+   "file": "Nuclear Trees - Vanilla-88902-4-4-1744867755.zip",
+   "version": "4.4.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Nuclear Trees - Wasted Pines Patch",
+   "modid": "88902",
+   "file": "Nuclear Trees - Wasted Pines Patch-88902-4-0-1728453421.zip",
+   "version": "4.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Nut Water Overhaul",
+   "modid": "75995",
+   "file": "Nut Water Overhaul-75995-1-0-2-1649456990.rar",
+   "version": "1.0.2.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "OWB Brain Bots Lip Sync Animation",
+   "modid": "74239",
+   "file": "Compatibility Version for OWB Brain Bots Lip Sync Animation and Unique Think Tank Members-74239-2-00-1635978519.rar",
+   "version": "f2.00",
+   "repo": "Nexus"
+  },
+  {
+   "name": "OWB Hanging Objects Animation Restored",
+   "modid": "87591",
+   "file": "OWB Hanging Objects Animation Restored-87591-1-0-1717875042.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Office Doorverhaul",
+   "modid": "93336",
+   "file": "Office Doorverhaul-93336-1-11-1755357258.zip",
+   "version": "1.11.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Old World Blues - Unique Think Tank Members",
+   "modid": "70891",
+   "file": "Unique Think Tank  Members-70891-1-15-1612212101.rar",
+   "version": "1.15.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "One Man's Trash is Another Man's Texture",
+   "modid": "91584",
+   "file": "AMTIAMT 1.0-91584-1-1743128251.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "OneTweak but Really Updated",
+   "modid": "79211",
+   "file": "OneTweak-79211-2-1-0-4-1676812882.7z",
+   "version": "2.1.0.4",
+   "repo": "Nexus"
+  },
+  {
+   "name": "P.A.M.S. - Power Armor Movement Sounds",
+   "modid": "78314",
+   "file": "P.A.M.S. - Power Armor Movement Sounds 2x Volume-78314-1-0-1662734585.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "PM's HD Legion Overhaul - 2K",
+   "modid": "67595",
+   "file": "PM's HD Legion Overhaul - 2K-67595-1-2-1772263780.zip",
+   "version": "1.2.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "PM's HD Ranger Outfits - 2K",
+   "modid": "67866",
+   "file": "PM's HD Ranger Outfits - 2K-67866-1-0-1573888894.zip",
+   "version": "d2022.12.18.0",
+   "repo": ""
+  },
+  {
+   "name": "PM's HD Troopers",
+   "modid": "96613",
+   "file": "PM's HD Troopers - 2K-96613-1-0-1772256536.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "PSRO - Gesundheit Edition",
+   "modid": "91588",
+   "file": "PSROGE-91588-1-13-1767149162.zip",
+   "version": "1.13.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "PSRO - Gun and Friends Patch",
+   "modid": "91588",
+   "file": "Gun and Friends Patch-91588-1-1-1755660099.zip",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "PSRO - Peripheral Depth Blur",
+   "modid": "71781",
+   "file": "PSRO - Peripheral Depth Blur-71781-2-1-7-1-1768136178.7z",
+   "version": "2.1.7.1",
+   "repo": "Nexus"
+  },
+  {
+   "name": "PSRO - Peripheral Scope Reticle Overhaul",
+   "modid": "71781",
+   "file": "1c. PSRO Peripheral Depth Blur - No ESP-71781-1-2-31-1634087804.7z",
+   "version": "1.2.3.1",
+   "repo": "Nexus"
+  },
+  {
+   "name": "PSRO - Scope Scissoring Remover",
+   "modid": "71781",
+   "file": "PSRO - Scope Scissoring Remover-71781-2-1-7-1-1768136206.7z",
+   "version": "2.1.7.1",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Performance Of The Titans",
+   "modid": "89069",
+   "file": "Performance Of The Titans-89069-3-0-1763564891.zip",
+   "version": "3.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "PerformanceOfTheTitans - TTW Patch",
+   "modid": "78465",
+   "file": "PerformanceOfTheTitans - TTW Patch-78465-3-5-1760901087.zip",
+   "version": "3.5.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Philekos Tesla-Cannon Retexture",
+   "modid": "39499",
+   "file": "Philekos Tesla-Cannon Retexture-39499-1.zip",
+   "version": "d2026.1.6.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Physically Based Beverages",
+   "modid": "80546",
+   "file": "Physically Based Beverages-80546-1-2-1680297307.rar",
+   "version": "1.2.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Physically Based Blaster",
+   "modid": "86111",
+   "file": "Physically Based Blaster-86111-1-4-1714017224.rar",
+   "version": "1.4.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Physically Based Collection",
+   "modid": "77524",
+   "file": "Physically Based Collection-77524-1-5-1758245716.rar",
+   "version": "1.5.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Physically Based Collection 2",
+   "modid": "85122",
+   "file": "Physically Based Collection 2-85122-1-3-1724564461.rar",
+   "version": "1.3.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Physically Based LOD",
+   "modid": "93393",
+   "file": "Physically Based LOD-93393-1-9-1758916249.rar",
+   "version": "1.9.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Physically Based Mail",
+   "modid": "89869",
+   "file": "Physically Based Mail-89869-1-2-1758025375.rar",
+   "version": "1.2.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Physically Based Plasma Rifles",
+   "modid": "83883",
+   "file": "Physically Based Plasma Rifles-83883-1-1-1701178862.rar",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Physically Based Plasma Rifles - TTW",
+   "modid": "87074",
+   "file": "Physically Based Plasma Rifles - TTW-87074-1-0-0-1716153601.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Physically Based Rangers",
+   "modid": "70319",
+   "file": "Physically Based Rangers-70319-1-6-1699418323.rar",
+   "version": "1.6.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Physically Based Wood Crates",
+   "modid": "76089",
+   "file": "Physically Based Wood Crates-76089-1-5-1757364578.rar",
+   "version": "1.5.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Pickaxe Ratified",
+   "modid": "94282",
+   "file": "Pickaxe Ratified-94282-1-0-1761087781.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Pip-Boy Glove replacer",
+   "modid": "90178",
+   "file": "Pip-Boy Glove replacer-90178-v1-1733788500.rar",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Pip-Boy Light Indicator",
+   "modid": "93484",
+   "file": "Pip-Boy Light Indicator-93484-1-2-1758251874.7z",
+   "version": "1.2.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Pip-Boy UI Tweaks",
+   "modid": "85343",
+   "file": "Pip-Boy UI Tweaks-85343-5-2-2-1771395560.zip",
+   "version": "5.2.2.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "PipBoyOn Node Fixes",
+   "modid": "81775",
+   "file": "PipBoyOn Node Fixes TTW-81775-2-0-1729232211.7z",
+   "version": "2.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Pipboy Holo Panel ESPless",
+   "modid": "86483",
+   "file": "Pipboy Holo Panel ESPless-86483-1-36-1771015064.7z",
+   "version": "1.36.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Pipe Weapons Ratified",
+   "modid": "94479",
+   "file": "Pipe Weapons Ratified-94479-1-03-1770852388.zip",
+   "version": "f1.03",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Placement Fixes TTW",
+   "modid": "90593",
+   "file": "Placement Fixes TTW-90593-1-8-1747773234.7z",
+   "version": "1.8.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Planters Replanted",
+   "modid": "93684",
+   "file": "Planters Replanted-93684-1-1756917381.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Plasma Defenders",
+   "modid": "93828",
+   "file": "P6 - Plasma Defenders (ESPLESS)-93828-2-2-1773424093.7z",
+   "version": "2.2.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Police Baton Ratified",
+   "modid": "94402",
+   "file": "Police Baton Ratified (TTW)-94402-1-11-1769180025.zip",
+   "version": "1.11.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Pop-Up Message Icons",
+   "modid": "76516",
+   "file": "Pop-Up Message Icons-76516-2-04-1698593392.7z",
+   "version": "f2.04",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Post-Game Dialogue Restoration",
+   "modid": "96302",
+   "file": "Post-Game Dialogue Restoration-96302-1-94-1777656666.zip",
+   "version": "1.94.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Power Armor Reshape",
+   "modid": "95248",
+   "file": "Power Armor Reshape-95248-1-0-1766501558.rar",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Power Armor Visual Enhancement",
+   "modid": "74786",
+   "file": "Power Armor Visual Enhancement-74786-3-1-1766493407.rar",
+   "version": "3.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Power Fists",
+   "modid": "92979",
+   "file": "P6 - Power Fists (ESPLESS)-92979-2-0-1770833542.7z",
+   "version": "2.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Proton Axes and X-2 Antenna Ratified",
+   "modid": "94961",
+   "file": "Proton Axes and X-2 Antenna Ratified-94961-1-01-1771791924.zip",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Pulse Guns and Sonic Emitters",
+   "modid": "92696",
+   "file": "P6 - Pulse Guns and Sonic Emitters (ESPLESS)-92696-2-0-1770746302.7z",
+   "version": "2.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Quick Disarm",
+   "modid": "88126",
+   "file": "Quick Disarm-88126-1-22-1729756869.7z",
+   "version": "1.22.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Quick Scope Anims",
+   "modid": "66347",
+   "file": "Quick Scope Anims-66347-1-0-1603638968.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "RAD - Radiation (is) Actually Dangerous - Overhaul",
+   "modid": "71541",
+   "file": "RAD - Overhaul-71541-2-1-0-1647663847.zip",
+   "version": "2.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "RAD Fixed Plugin TTW",
+   "modid": "96264",
+   "file": "RAD Fixed Plugin TTW-96264-1-0-1770514987.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "ROOGNVSE Plugin",
+   "modid": "77415",
+   "file": "ROOGNVSE-77415-3-3-3b-1736213734.7z",
+   "version": "3.3.3.0b",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Radiation Suits Overhaul",
+   "modid": "94212",
+   "file": "P6 - Rad Suits-94212-1-2-1768877947.7z",
+   "version": "1.2.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Rangers Don't Share Gloves",
+   "modid": "94437",
+   "file": "Rangers Don't Share Gloves-94437-1-0-1762094113.rar",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Real Campfires - Base Object Swapper",
+   "modid": "84714",
+   "file": "Real Campfires-84714-1-1706410738.rar",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Red On The Rocks",
+   "modid": "80534",
+   "file": "Red On The Rocks - Great Khan Culture IRV  2.2-80534-2-2-1695953467.7z",
+   "version": "2.2.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Red Rocket - LOD Improved",
+   "modid": "88762",
+   "file": "Red Rocket - LOD Improved-88762-1-17-1727996994.7z",
+   "version": "1.17.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Reforged Platinum Chip - B42 Interact Compatible",
+   "modid": "83803",
+   "file": "Reforged Platinum Chip V2-83803-2-1700605325.zip",
+   "version": "2.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Reinvented the (Companion) Wheel",
+   "modid": "89902",
+   "file": "Reinvented the (Companion) Wheel-89902-5-0-1731849682.7z",
+   "version": "5.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Rendezvous at Union",
+   "modid": "83386",
+   "file": "Rendezvous at Union - Alternate-83386-1-1-1696874766.7z",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Repeatable Quests Rewards Rebalanced",
+   "modid": "89893",
+   "file": "Repeatable Quests Rewards Rebalanced-89893-1-3-1747523749.7z",
+   "version": "1.3.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Restored Physics Sounds",
+   "modid": "90895",
+   "file": "Restored Physics Sounds-90895-2-0-1767631995.zip",
+   "version": "2.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Restored Weapon Mods for WAP Year One",
+   "modid": "94716",
+   "file": "Restored Weapon Mods for WAP Year One-94716-1-2-1775701147.7z",
+   "version": "1.2.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Ripper HD Retextures",
+   "modid": "87936",
+   "file": "Ripper HD - VanHD (2x)-87936-1-1-1719478538.rar",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Rock-It Launchers",
+   "modid": "92744",
+   "file": "P6 - RockIt Launchers-92744-2-0-1770753700.7z",
+   "version": "2.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "RootnLoot",
+   "modid": "59378",
+   "file": "RootnLoot-59378-1-16-1732178726.7z",
+   "version": "1.16.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Ruins of South Vegas",
+   "modid": "96563",
+   "file": "Ruins of South Vegas-96563-1-2-1772580224.rar",
+   "version": "1.2.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Russell Version 1.17",
+   "modid": "50107",
+   "file": "Russell Version 1.17-50107-1-17.rar",
+   "version": "1.17",
+   "repo": null
+  },
+  {
+   "name": "SFX - Bad Touch Patch",
+   "modid": "87817",
+   "file": "SFX - Bad Touch Patch-87817-1-1722472801.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "SFX - Lumen Patch",
+   "modid": "87817",
+   "file": "SFX - Lumen Patch-87817-1-1722472936.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "SMAC - Simple Melee Attack Cancelling and Parry",
+   "modid": "82732",
+   "file": "SMAC - Simple Melee Attack Cancelling and Parry-82732-1-2c-1726543827.zip",
+   "version": "1.2.0.0c",
+   "repo": "Nexus"
+  },
+  {
+   "name": "STDGGO - Office Doorverhaul Patch",
+   "modid": "93361",
+   "file": "STDGGO - Office Doorverhaul Patch-93361-1-11-1762920450.7z",
+   "version": "1.11.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "STDGGO - Office Doorverhaul RTR Patch",
+   "modid": "93361",
+   "file": "STDGGO - Office Doorverhaul RTR Patch-93361-1-11-1762920509.7z",
+   "version": "1.11.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "SUP NVSE",
+   "modid": "73160",
+   "file": "SUP NVSE Plugin-73160-8-55-1703949554.rar",
+   "version": "8.55.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "SUPER Lively New Vegas",
+   "modid": "86605",
+   "file": "SUPER Lively New Vegas-86605-1-3-1725106583.zip",
+   "version": "1.3.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "SUPER Lively New Vegas - Bathroom Doors Patch",
+   "modid": "86605",
+   "file": "SUPER Lively New Vegas - Bathroom Doors Patch-86605-BDOPatch-1-1723983859.zip",
+   "version": "BDOPatch.1",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Scrapyard Services",
+   "modid": "93099",
+   "file": "Scrapyard Services - TTW-93099-1-0-0-1753672466.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Securitrons Of Strip",
+   "modid": "85777",
+   "file": "Securitrons Of Strip-85777-1-0-1711986704.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Semi-Transparent Door Glass Glass Overhaul",
+   "modid": "93361",
+   "file": "STDGGO-93361-1-11-1762920381.7z",
+   "version": "1.11.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Semi-Transparent Door Glass TTW - BOS",
+   "modid": "89066",
+   "file": "Semi-Transparent Door Glass TTW - BOS-89066-2-1a-1768516998.7z",
+   "version": "2.1.0.0a",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Shack Cabinets ReHammered",
+   "modid": "96685",
+   "file": "Shack Cabinets ReHammered-96685-1-1772569159.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Shader Loader - NVSE",
+   "modid": "87814",
+   "file": "Shader Loader - NVSE-87814-1-4-1771548403.7z",
+   "version": "1.40.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Shadowstrike Katana Replacer",
+   "modid": "89333",
+   "file": "Shadowstrike Katana Replacer ESPLess 1.1-89333-1-1-1729713875.rar",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Shifting Shadows - Assassin and Stealth Suit Retextures",
+   "modid": "58059",
+   "file": "Assassin Stealth Armor Retextures v1.0-58059-1-0.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Shishkebab HD Retextures",
+   "modid": "87969",
+   "file": "Shishkebab HD - Red Valve Blue Backpack-87969-1-0-1719571950.rar",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Shishkebab Ratified",
+   "modid": "96450",
+   "file": "Shishkebab Ratified-96450-1-1-1771602304.zip",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Shock Batons Ratified",
+   "modid": "96594",
+   "file": "Shock Batons Ratified-96594-1-0-1772221051.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Shoulder Mounted Machine Gun Replacer - Lite",
+   "modid": "89876",
+   "file": "Shoulder Mounted Machine Gun Replacer - Lite-89876-1-3-1767527701.7z",
+   "version": "1.3.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "ShowOff NVSE Plugin",
+   "modid": "72541",
+   "file": "ShowOff xNVSE-72541-1-84-1774735121.zip",
+   "version": "1.84.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "ShowOff NVSE Plugin INI",
+   "modid": "72541",
+   "file": "ShowOff INI-72541-1-1650847630.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Sierra Madre Suite Windows",
+   "modid": "80655",
+   "file": "Sierra Madre Suite Windows-80655-1-1-0-1754590572.7z",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Simple Interior Lighting Enhancement",
+   "modid": "71390",
+   "file": "Simple Interior Lighting Enhancement-71390-2-0-1-1764177109.7z",
+   "version": "2.0.1.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Simple Loadwheels",
+   "modid": "78974",
+   "file": "Vault Wheel-78974-1-0-1-1762979190.zip",
+   "version": "1.0.1.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Simple Maps - TTW",
+   "modid": "83902",
+   "file": "Simple Maps - TTW-83902-1-0-1702026178.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Simple Mojave Urbanization",
+   "modid": "85729",
+   "file": "Simple Mojave Urbanization-85729-4-4-0-1774713206.zip",
+   "version": "4.4.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Simple Open Freeside",
+   "modid": "73128",
+   "file": "Simple Open Freeside-73128-1-7-1681419342.7z",
+   "version": "1.7",
+   "repo": null
+  },
+  {
+   "name": "Simple Open Freeside - TTW 3.3.3",
+   "modid": "89909",
+   "file": "Simple Open Freeside - TTW 3.3.3-89909-1-0-0-1731814732.zip",
+   "version": "1.0.0",
+   "repo": null
+  },
+  {
+   "name": "Simple Open Strip",
+   "modid": "73127",
+   "file": "Simple Open Strip-73127-2-1-1751489488.7z",
+   "version": "2.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Simple Scripted Trash Ownership Removal",
+   "modid": "90037",
+   "file": "Simple Scripted Trash Ownership Removal-90037-1-0-1732746111.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Single Shotgun Replacer",
+   "modid": "94796",
+   "file": "Single Shotgun Replacer-94796-2-0-1767817811.7z",
+   "version": "2.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Sleep Wait Hardcore Needs",
+   "modid": "85148",
+   "file": "Sleep Wait Hardcore Needs-85148-3-0-1-1768781095.zip",
+   "version": "3.0.1.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Slow Motion Physics Fix NVSE",
+   "modid": "94865",
+   "file": "Slow Motion Physics Fix NVSE-94865-1-1-0-1766917284.zip",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Smooth Notifications",
+   "modid": "90928",
+   "file": "Smooth Notifications-90928-1-3-1743207724.7z",
+   "version": "1.3.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Smooth True Iron Sights Camera",
+   "modid": "69074",
+   "file": "Smooth True Ironsights-69074-2-0-1693172812.zip",
+   "version": "2.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Sneak Vignette - ESPless",
+   "modid": "84802",
+   "file": "Sneak Vignette-84802-2-1-0-1768404079.zip",
+   "version": "2.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Soft-Lock Aim-Assist",
+   "modid": "80202",
+   "file": "Soft-Lock Aim-Assist-80202-1-1-1679762678.7z",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Some Additional Sounds (SAS)",
+   "modid": "85853",
+   "file": "Some Additional Sounds (SAS)-85853-3-2-1767634244.rar",
+   "version": "3.2.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Some UI Sounds (SUS) - Vanilla Blend",
+   "modid": "77842",
+   "file": "Some UI Sounds - Vanilla Blend-77842-1-4-1763522062.7z",
+   "version": "1.4.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Someguy Series 2 dot 0",
+   "modid": "48925",
+   "file": "Someguy Series 2 dot 0-48925-2-0.rar",
+   "version": "2.0",
+   "repo": null
+  },
+  {
+   "name": "Special Ammo for Special Enemies",
+   "modid": "92013",
+   "file": "Special Ammo for Special Enemies-92013-1-0-1745694536.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Special FX",
+   "modid": "87817",
+   "file": "SFX 1.8.34 TTW-87817-1-8-34-1745689817.7z",
+   "version": "1.8.34.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Speed of Light",
+   "modid": "94734",
+   "file": "Speed of Light-94734-1-1-1768265153.7z",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Spore Carrier HD Retexture",
+   "modid": "90575",
+   "file": "2k Version-90575-1-0-1736704576.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Sqeps Random TTW LOD Hub",
+   "modid": "94042",
+   "file": "RubbleBlockade LOD Fixed-94042-1-0-1759119403.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Stealthly Stealth-Boy rextexture",
+   "modid": "82944",
+   "file": "Stealthly StealthBoy Retexture-82944-1-0-1693907419.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Stop Barking At Me. TTW",
+   "modid": "76807",
+   "file": "No Barking While Traveling TTW-76807-1-0-1653902043.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Strip 2023 Lite Trees",
+   "modid": "79712",
+   "file": "Strip 2023 Lite Trees-79712-1-1-1767039519.zip",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Strip Cinematic Lighting Overhaul",
+   "modid": "86501",
+   "file": "Strip Cinematic Lighting Overhaul-86501-2-1-1725017405.zip",
+   "version": "2.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Strip Lights Region Fix - TTW",
+   "modid": "73596",
+   "file": "Strip Lights Region Fix - TTW-73596-1-4-1-1769123813.7z",
+   "version": "1.4.1.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Strip Lights Region Fix ESM - Lucky 38 Exterior Remastered Patch",
+   "modid": "95985",
+   "file": "SLRF ESM - Lucky38 Ext Remastered 1.2-95985-1-2-1769550468.rar",
+   "version": "1.2.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Strip Wall Billboards",
+   "modid": "56257",
+   "file": "Strip Wall Billboards-56257-1-01-1661092926.zip",
+   "version": "f1.01",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Subtle Rifle Equip Sound",
+   "modid": "90498",
+   "file": "Subtle Rifle Equip Sound-90498-1-2-1770140800.7z",
+   "version": "1.2.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Super Mutant Retex",
+   "modid": "100",
+   "file": "Super Mutant Retex-100.7z",
+   "version": "d2026.1.4.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Super Mutants HD",
+   "modid": "64214",
+   "file": "Super Mutants HD - 2k Low-64214-1-1.7z",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Supplemental Ammo Crafting",
+   "modid": "76175",
+   "file": "Supplemental Ammo Crafting-76175-1-5-1713720426.zip",
+   "version": "1.5.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "TCM's LOD Overhaul",
+   "modid": "70155",
+   "file": "TCM's LOD Overhaul-70155-2-2-1757750927.zip",
+   "version": "2.2.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "TTW - Capital Wasteland Adjustments",
+   "modid": "94548",
+   "file": "TTW - Capital Wasteland Adjustments V2.0-94548-V2-0-1766029287.7z",
+   "version": "2.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "TTW - Less Super Mutant Overlords",
+   "modid": "92643",
+   "file": "TTW - Less Super Mutant Overlords-92643-1-0-1750091729.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "TTW - Megaton Lighting Overhaul",
+   "modid": "79642",
+   "file": "TTW - Megaton Lighting Overhaul-79642-1-0-1673763686.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "TTW - Start Option Remover",
+   "modid": "80030",
+   "file": "TTW No Mojave Start Option-80030-1-0-1676311605.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "TTW Ammo Press Rebalanced",
+   "modid": "92335",
+   "file": "TTW Ammo Press Rebalanced-92335-1-0-1-1772861839.zip",
+   "version": "1.0.1.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "TTW Armored Vault 101 Jumpsuit - Progress Effects",
+   "modid": "78850",
+   "file": "TTW Armored Vault 101 Jumpsuit - Progress Effects-78850-1-1-1691550914.rar",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "TTW BiReputationChecks",
+   "modid": "96508",
+   "file": "TTW BiReputationChecks-96508-1-3-1771798409.zip",
+   "version": "1.3.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "TTW Consistent Loading Screens (New Vegas Edition)",
+   "modid": "94850",
+   "file": "TTW Consistent Loading Screens (New Vegas Edition)-94850-1-0-1764755809.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "TTW Fallout 3 LOD",
+   "modid": "90327",
+   "file": "TTW Fallout 3 LOD-90327-1-7-2-1761113930.7z",
+   "version": "1.7.2.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "TTW Goodies",
+   "modid": "83603",
+   "file": "TTW Goodies-83603-1-02-1710934520.zip",
+   "version": "f1.02",
+   "repo": "Nexus"
+  },
+  {
+   "name": "TTW Map Markers Lite",
+   "modid": "91690",
+   "file": "TTW Map Markers Lite-91690-1-2-1749531151.zip",
+   "version": "1.2.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "TTW Menace of The New West",
+   "modid": "80951",
+   "file": "TTW Menace of The New West-80951-1-3-1682929840.zip",
+   "version": "1.3.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "TTW NPC Overhaul",
+   "modid": "79809",
+   "file": "TTW NPC Overhaul-79809-3-0-1-1775480244.7z",
+   "version": "3.0.1.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "TTW No Hardcore Sacrifice",
+   "modid": "75979",
+   "file": "TTW No Hardcore Sacrifice-75979-1-0-1648932406.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "TTW Quick Train To NV Prompt",
+   "modid": "82311",
+   "file": "Quick Train-82311-1-02-1720223651.rar",
+   "version": "f1.02",
+   "repo": "Nexus"
+  },
+  {
+   "name": "TTW WMIM - Minimalist Energy Weapons Sights",
+   "modid": "76382",
+   "file": "TTW WMIM - Minimalist Energy Weapons Sights-76382-1-0-1651401640.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Tale of Two Wastelands Quick Start",
+   "modid": "65937",
+   "file": "TTWQuickStart-65937-1-8-1757964267.7z",
+   "version": "1.8.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Tesla Cannon Animation Fix V 1.10",
+   "modid": "68892",
+   "file": "Tesla Cannon Animation Fix V 1.10-68892-1-10-1692911866.zip",
+   "version": "1.10.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Textures Over A Very Long Time - Critters",
+   "modid": "86131",
+   "file": "Critters 1.01-86131-1-01-1713813022.7z",
+   "version": "f1.01",
+   "repo": "Nexus"
+  },
+  {
+   "name": "The Courier looks like a Headshot Patient",
+   "modid": "80897",
+   "file": "The Courier looks like a Headshot Patient v1.1.1-80897-1-1-1-1684526962.rar",
+   "version": "1.1.1.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "The High Road - Building Density",
+   "modid": "79815",
+   "file": "The High Road Building Density-79815-1-1-0-1767039486.zip",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "The Inheritance LE",
+   "modid": "95106",
+   "file": "The Inheritance LE-95106-Beta-1765913230.7z",
+   "version": "Beta",
+   "repo": null
+  },
+  {
+   "name": "The Molerat Extravaganza - Molerat Retexture",
+   "modid": "60110",
+   "file": "The Molerat Extravaganza - 2048px Retexture-60110-M0L3-1.rar",
+   "version": "M0L3.1",
+   "repo": "Nexus"
+  },
+  {
+   "name": "The Mug",
+   "modid": "95282",
+   "file": "The Mug-95282-1-0-1766648810.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "The Platinum Vault",
+   "modid": "96071",
+   "file": "The Platinum Vault-96071-1-1-1-1774966159.zip",
+   "version": "1.1.1.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "The Strip - 2023 Lite",
+   "modid": "82959",
+   "file": "The Strip - 2023 Lite-82959-1-3-1-1701038764.7z",
+   "version": "1.3.1.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "The Strip - 2023 Lite - TTW Patch",
+   "modid": "82959",
+   "file": "The Strip - 2023 Lite - TTW Patch-82959-1-0-1694023121.7z",
+   "version": "1.3.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "TheFriedTurkey 3 Creature Pack",
+   "modid": "75099",
+   "file": "Main Archive-75099-1-0-1642915502.rar",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "TheFriedTurkey's Bighorners",
+   "modid": "75324",
+   "file": "Mojave Bighorners-75324-1-0-1644533070.rar",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Third Person Aim Fix",
+   "modid": "96007",
+   "file": "Third Person Aim Fix-96007-1-1-0-1770368167.zip",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "True Vendor Specialization TTW - ESPless",
+   "modid": "92062",
+   "file": "True Vendor Specialization TTW - ESPless-92062-3-0-1777409958.7z",
+   "version": "3.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Tweaks for TTW",
+   "modid": "77934",
+   "file": "SMIM Patch-77934-1-1-1755006195.7z",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "UI Improvements",
+   "modid": "96240",
+   "file": "UI Improvements-96240-1-04e-1771660430.7z",
+   "version": "f1.04e",
+   "repo": "Nexus"
+  },
+  {
+   "name": "UIO - User Interface Organizer",
+   "modid": "57174",
+   "file": "UIO - User Interface Organizer-57174-2-30-1629600625.7z",
+   "version": "2.30.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Ultra Luxe Fountain Expanded",
+   "modid": "69781",
+   "file": "Ultra Luxe Fountain Expanded-69781-1-0-1598493779.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Unladylike Hair Tweak",
+   "modid": "67328",
+   "file": "Unladylike Hair Tweak-67328-1-0-1563703813.rar",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "VATS Lag Fix",
+   "modid": "84823",
+   "file": "VATS Lag Fix-84823-1-0-1706985218.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "VNV LOD Guide Plugins Merge",
+   "modid": "79358",
+   "file": "VNV LOD Guide Plugins Merge-79358-1-0-1760289435.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Vanilla Fonts Revisited",
+   "modid": "85136",
+   "file": "Vanilla Fonts Revisited-85136-6FONTS-5BETA-1729248673.zip",
+   "version": "6.0.0.0FONTS-5BETA",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Vanilla Hair Retextured NV",
+   "modid": "71466",
+   "file": "Vanilla Hair Retextured NV-71466-1-1614217860.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Vanilla Loading Screens HD",
+   "modid": "63222",
+   "file": "Vanilla Loading Screens HD-63222-0-92.7z",
+   "version": "0.92.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Vanilla Plus Particles",
+   "modid": "94073",
+   "file": "Vanilla Plus Particles - Meshes-94073-1-0-1-1759360678.7z",
+   "version": "1.0.3.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Vanilla Plus Skin",
+   "modid": "93408",
+   "file": "Vanilla Plus Skin-93408-1-3-1-1761792233.7z",
+   "version": "1.3.1.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Vanilla Plus Terrain",
+   "modid": "92519",
+   "file": "Vanilla Plus Terrain-92519-1-0-2-1751840765.7z",
+   "version": "1.0.2.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Vanilla Style Pip-Boy 3000",
+   "modid": "91369",
+   "file": "Vanilla Style Pip-Boy 3000 - RTR Patch v1.0-91369-1-0-1742457440.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Vanilla UI Plus - Max Carry Weight Patch",
+   "modid": "74798",
+   "file": "Vanilla UI Plus - Max Carry Weight Patch-74798-VUIMaxCWPatch948-1-1683649946.zip",
+   "version": "d2023.5.23.0",
+   "repo": ""
+  },
+  {
+   "name": "Vases Replanted",
+   "modid": "93974",
+   "file": "Vases Replanted-93974-1-1758650752.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Vault 21 Improved and Fixed",
+   "modid": "85642",
+   "file": "Vault 21 Improved and Fixed-85642-1-061-1772494596.7z",
+   "version": "f1.061",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Vault 34 Ghouls Patch Plus Extras",
+   "modid": "81484",
+   "file": "Vault 34 Ghouls Patch Plus Extras-81484-V1-02-1686351490.7z",
+   "version": "f1.02",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Vault 34 Ghouls have Vault Suits",
+   "modid": "75201",
+   "file": "Vault 34 Ghouls have Vault Suits-75201-1-2-1671660755.zip",
+   "version": "1.2.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Vault Boy Paper Doll",
+   "modid": "76966",
+   "file": "HUD EDITOR Compatibility Patch-76966-1-0-1654957076.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Veronica Outfit Replacer",
+   "modid": "91605",
+   "file": "Veronica Outfit Replacer - Recon-91605-1-1743269671.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Veronika Outfit Retexture",
+   "modid": "68343",
+   "file": "FNV Veronica's Outfit Retexture-68343-Final-1582026771.rar",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Viewmodel Shading Fix - NVSE",
+   "modid": "84781",
+   "file": "Viewmodel Shading Fix - NVSE-84781-2-2-1737322776.7z",
+   "version": "2.2.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Viewmodel Shake Fix - NVSE",
+   "modid": "84443",
+   "file": "Viewmodel Shake Fix - NVSE-84443-1-21-1771542854.7z",
+   "version": "1.21.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Vintage Globe",
+   "modid": "69393",
+   "file": "Vintage Globe-69393-1-1-1714661390.rar",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Vurt's Improved Plants",
+   "modid": "66898",
+   "file": "Desaturated Textures-66898-1-1556925500.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "WAP - ALSID Remastered",
+   "modid": "85064",
+   "file": "WAP - ALSID Remastered-85064-1-1-1711824063.7z",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "WAP 12.7 SMG Rebirth",
+   "modid": "73194",
+   "file": "Reticle Texture fix-73194-1-1627838711.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "WAP 12.7mm Pistol",
+   "modid": "86631",
+   "file": "WAP 12.7mm Pistol-86631-1-1-1715329092.7z",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "WAP Bozar and LMG",
+   "modid": "78498",
+   "file": "WAP Bozar and LMG - Bozar overlay scope-78498-1-1664630770.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "WAP F4NV Recharger Weaponry",
+   "modid": "82044",
+   "file": "WAP F4NV Recharger Weaponry - Main file-82044-1-1688898406.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "WAP Laser RCW",
+   "modid": "78373",
+   "file": "WAP Laser RCW - Main File-78373-1-1663147567.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "WAP Lever Action Shotgun",
+   "modid": "80223",
+   "file": "WAP Lever Action Shotgun-80223-1-1677652944.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "WAP Year One and Bonus",
+   "modid": "78140",
+   "file": "WAP Year One and Bonus - Scripted-78140-2-4-1716155952.7z",
+   "version": "2.4.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "WAP'ed TTW",
+   "modid": "81966",
+   "file": "WAP'ed TTW-81966-2-2-1690894243.7z",
+   "version": "2.2.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "WASD Menu Controls",
+   "modid": "81717",
+   "file": "lStewieAl - WASD Menu Controls-81717-1-0-1692310338.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "WJS' Super Sledge Scriptrunner",
+   "modid": "84202",
+   "file": "WJS' Super Sledge Scriptrunner-84202-1-0-1703261186.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "WJS's Super Sledge Ported",
+   "modid": "68146",
+   "file": "Super Sledge v3-68146-3-1663292255.7z",
+   "version": "3.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Wasted LOD - Cliffs of DC",
+   "modid": "79734",
+   "file": "Wasted DC-79734-1-0-1674464572.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Wasted LOD - Cliffs of Mojave",
+   "modid": "83316",
+   "file": "Version 1.0-83316-1-0-1696325110.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Wasted Pines",
+   "modid": "84471",
+   "file": "Latest Greatest-84471-2-5-1728562050.zip",
+   "version": "2.5.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Wasted Quarry",
+   "modid": "83789",
+   "file": "Version 1.0-83789-1-0-1700049575.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Wasted Return of LOD TTW",
+   "modid": "90147",
+   "file": "Maine version-90147-1-0-1733559708.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Wasteland Stealth Armor TTW",
+   "modid": "85919",
+   "file": "Wasteland Stealth Suit TTW-85919-1-1-1714681226.7z",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Weapon Enhancement Pack",
+   "modid": "21245",
+   "file": "WEP Vanilla Uniques for the Pitt DLC-21245-1-0.rar",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Weapon Hotkey Icons",
+   "modid": "83476",
+   "file": "Weapon Hotkey Icons-83476-5-10-1710933733.zip",
+   "version": "5.10.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Weapon Iron Sights Foley - Espless",
+   "modid": "90670",
+   "file": "Weapon Iron Sights Foley - Espless-90670-1-0-1737402081.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Weapon Requirements System",
+   "modid": "69161",
+   "file": "Weapon Requirements System-69161-2-5-1715693702.zip",
+   "version": "2.5.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Weathered Chinese Stealth Suit - Retexture",
+   "modid": "85731",
+   "file": "Weathered CSS-85731-1-0-1711842881.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Weathers Revised",
+   "modid": "83861",
+   "file": "Weathers Revised-83861-1-0-13-1743529989.7z",
+   "version": "1.0.13.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Windows To The Soul - Full Vanilla Eye Retexture",
+   "modid": "79906",
+   "file": "Windows To The Soul-79906-2-1-1712867484.7z",
+   "version": "2.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Windows of the Mojave",
+   "modid": "67247",
+   "file": "Windows of the Mojave-67247-1-2-4-1769888132.zip",
+   "version": "1.2.4.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Worthless Water ESPless",
+   "modid": "91575",
+   "file": "Worthless Water ESPless-91575-1-01-1743284594.7z",
+   "version": "f1.01",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Yvile's Crash Logger",
+   "modid": "82540",
+   "file": "Crash Logger-82540-5-17a-1773992631.zip",
+   "version": "5.17.0.0a",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Zion Bridges ReHammered",
+   "modid": "96788",
+   "file": "Zion Bridges ReHammered-96788-1-1772916107.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Zion landscape enhanced",
+   "modid": "88337",
+   "file": "Zion landscape enhanced-88337-1-1-1721637678.zip",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "aMidianBorn NV Superb Mutants",
+   "modid": "78281",
+   "file": "aMidianBorn NV Superb Mutants-78281-1-0-1662480019.7z",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "aubri's replacers",
+   "modid": "88405",
+   "file": "replacers 01-88405-1-02-1763866736.zip",
+   "version": "f1.02",
+   "repo": "Nexus"
+  },
+  {
+   "name": "hNVSE",
+   "modid": "85748",
+   "file": "hNVSE-85748-1-2-1745801718.zip",
+   "version": "1.2.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "kNVSE",
+   "modid": "71336",
+   "file": "kNVSE-71336-37-1731454771.7z",
+   "version": "37.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "kNVSE Fixpack",
+   "modid": "88243",
+   "file": "kNVSE Fixpack-88243-2-00-1727581360.7z",
+   "version": "f2.00",
+   "repo": "Nexus"
+  },
+  {
+   "name": "lStewieAl's Engine Optimizations",
+   "modid": "80993",
+   "file": "Engine Optimizations-80993-1-0-1693171685.zip",
+   "version": "1.0.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "lStewieAl's Tweaks and Engine Fixes",
+   "modid": "66347",
+   "file": "Stewie Tweaks-66347-9-87-1775167948.zip",
+   "version": "9.87.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "skinned mesh improvement mod",
+   "modid": "82042",
+   "file": "skinned mesh imrpovment mod-82042-29-1764550774.7z",
+   "version": "whatever the nexus says",
+   "repo": "Nexus"
+  },
+  {
+   "name": "ySI - Additional Icons",
+   "modid": "92324",
+   "file": "ySI - Additional Icons-92324-2-1-1766626630.7z",
+   "version": "2.1.0.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "ySI - Sorting Ycons",
+   "modid": "74358",
+   "file": "ySI - Sorting Icons-74358-1-4b-1648916180.7z",
+   "version": "1.4.0.0b",
+   "repo": "Nexus"
+  },
+  {
+   "name": "yUI - User Ynterface",
+   "modid": "74357",
+   "file": "yUI-74357-1-4d-1646655873.7z",
+   "version": "1.4.0.0d",
+   "repo": "Nexus"
+  },
+  {
+   "name": "zlib Updated - NVSE",
+   "modid": "85267",
+   "file": "zlib Updated - NVSE-85267-1-1-1711358337.7z",
+   "version": "1.1.0.0",
+   "repo": "Nexus"
+  }
+ ],
+ "other": [
+  {
+   "name": "BA Weathers",
+   "modid": "0",
+   "file": "",
+   "version": "",
+   "repo": null
+  },
+  {
+   "name": "Begin Again Armor Merge",
+   "modid": "0",
+   "file": "",
+   "version": "",
+   "repo": null
+  },
+  {
+   "name": "Begin Again Conflict Resolution Patch",
+   "modid": "0",
+   "file": "C:/Games and Software/Mod Organiser Lists/TTW/Begin Again/overwrite/Begin Again Conflict Resolution Patch.zip",
+   "version": "d2022.12.19.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Begin Again Main Menu",
+   "modid": "0",
+   "file": "C:/Games and Software/Mods/Fallout/WIP/Begin Again Mod List/Begin Again/overwrite/Begin Again Main Menu.7z",
+   "version": "d2023.1.9.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Begin Again Weapon Configs",
+   "modid": "0",
+   "file": "",
+   "version": "",
+   "repo": "Nexus"
+  },
+  {
+   "name": "FNV4GB",
+   "modid": "0",
+   "file": "C:/Games and Software/Mod Organiser Lists/TTW/Begin Again/Stock Game/FNV4GB.7z",
+   "version": "d2023.1.2.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "Lucky 38 Mojave View LOD plugin",
+   "modid": "0",
+   "file": "",
+   "version": "",
+   "repo": null
+  },
+  {
+   "name": "MCM",
+   "modid": "0",
+   "file": "",
+   "version": "",
+   "repo": "Nexus"
+  },
+  {
+   "name": "NVForever CodeMod - Target Name",
+   "modid": "0",
+   "file": "",
+   "version": "1.0.0",
+   "repo": ""
+  },
+  {
+   "name": "TTW Missing Load Screens",
+   "modid": "0",
+   "file": "C:/Games and Software/Mods/Fallout/WIP/Begin Again Mod List/Logos/Begin Again Logo And Loadscreens/TTW Missing Load Screens.7z",
+   "version": "d2023.1.28.0",
+   "repo": "Nexus"
+  },
+  {
+   "name": "VUI+ - NVForever Globals Fix",
+   "modid": "0",
+   "file": "",
+   "version": "1.0.0",
+   "repo": ""
+  },
+  {
+   "name": "Vanilla UI Plus (New Vegas)",
+   "modid": "0",
+   "file": "Vanilla.UI.Plus.9.48.7z",
+   "version": "9.48.0.0",
+   "repo": ""
+  },
+  {
+   "name": "YUPTTW",
+   "modid": "0",
+   "file": "YUPTTW 13.7.1-133-13.7.1-2026.01.22-[mod.pub].7z",
+   "version": "d2026.1.25.0",
+   "repo": ""
+  },
+  {
+   "name": "[NoDelete] TTW 3.4",
+   "modid": "0",
+   "file": "",
+   "version": "",
+   "repo": null
+  }
+ ],
+ "no_meta": []
+}
