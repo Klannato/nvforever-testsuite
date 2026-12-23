@@ -1,120 +1,106 @@
 # Verified against NVForever 0.10.1
 
-This file records what the harness has been checked against and the engine
-behaviour that shaped it. The checks were done on a 508-mod Fallout New Vegas
-stack with 202 enabled plugins; paths and profile names are intentionally
-omitted. Any NVForever mod pack can be used by editing `nvts.json`.
+What this suite and the Dustrunner have been checked against, and the engine
+behaviour that shaped them. Two rounds:
 
-## Case sweep
+- **2026-12-22, this version**, on Windows 10, with the base game and its DLC;
+- **earlier, the first version**, on Linux, with a 508-mod TTW stack and 202
+  plugins. Those results are marked *first version*. This version has not been
+  run on that stack yet; on Linux only its self-tests have (Python 3.14).
+
+## In the game
 
 | Case | Result | Notes |
 |---|---|---|
-| `l0-engine-version` | pass | `nvforever 0.10.1` on stdout |
-| `l0-engine-screenshot` | pass | engine alone, Goodsprings frame, ~9 s |
-| `l1-boot-menu` | pass | full view boots to main menu, clean exit, ~42 s wall |
-| `l2-testmentats` | pass | interior smoke cell, 0 errors, 80 fps, ~71 s |
-| `l2-testmentats-golden` | pass locally | RMSE 0.0002 against a locally captured golden (limit 0.02), stable across runs; the golden is not shipped |
-| `l3-*` (8 cells) | pass | Goodsprings, Primm, Freeside, Boulder City, Strip, Megaton, Vault 101, Sharecropper Farms |
+| `l0-engine-version`, `l0-engine-screenshot` | pass | |
+| `l1-boot-menu` | pass | 32 s in all |
+| `l2-testmentats` | pass | |
+| `l2-testmentats-golden` | pass, golden skipped | two runs of the same cell differ by RMSE 0.0037 (limit 0.02) |
+| `l3-*`: Goodsprings, Primm, Freeside, Boulder City, Strip, Sharecropper Farms | pass | |
+| `l3-megaton`, `l3-vault101` | not run | need TTW; passed in the *first version* |
+| `vehicle-park`, `vehicle-drive`, `vehicle-keys`, `vehicle-indoors`, `vehicle-in-and-out`, `vehicle-travel-seated` | pass | the drive covers about 60 m, top speed 52 km/h |
 
-The full 13-case sweep passed in about 13 minutes. The TestMentats screenshot
-rendered the weapons table, the HUD and a correct item card; the earlier
-blank-name / camera-tilt symptom was not present in that list.
+At 60 km/h the car used to shake against the camera by 10 units on average and up
+to 36. Since 2026-12-23 it is 0, at 59 and at 99 fps.
+
+## Mods, in the game
+
+Small mods made for the purpose, since the test machine has no mod pack:
+
+- Two mods repaint the same ground, red above blue in `modlist.txt`: the ground is
+  red. With green in the overwrite folder, it is green. (The *first version*
+  merged the other way round and left the overwrite folder out, so its results on
+  a pack with conflicts are for a different load order than the player's.)
+- `bisect` on four mods, one with a plugin the engine cannot read: that mod alone
+  is named after 5 runs, one minute in all.
 
 ## Recording and replay
 
-A hands-on recording (`mechanics-tour`) exercised menus, movement, a seamless
-door transition and VATS from a checkpoint save:
+A 42-second session on Ivanpah Dry Lake, with keys sent by the engine's test
+aids in place of a person: run, hold Shift for five seconds, run on, strafe,
+press E, press F10.
 
-- 20 key events, 63 axis changes, 1 F10 mark, 90 periodic screenshots,
-  1 F12 user screenshot, 12,623 motion-trace rows (trace clock 0–137.5 s),
-  235 s wall time, clean exit through the pause menu.
-- All 37 recorder bindings were accepted by `input.register_action`; binding
-  does not steal the game's own keys (`input.consume-control` is the explicit
-  way to do that). The binds exercised during the hands-on tour (movement,
-  `Tab`, `E`, `Left Mouse`, `Enter`, `Esc`, arrows, `Left Ctrl`, `F10`)
-  reached the recorder in-world and in menus. Tab opened/closed the Pip-Boy and
-  the pause menu without interference, and Esc quit normally.
-- The first replay of the tour passed its hard checks (exit 0, clean exit) and
-  reproduced the pose with heading/pitch within 0.01° and an eye distance of
-  about 5072 units at the mark; screenshots were compared by RMSE.
+- The recorder caught every press and release, the movement and the mark.
+- The replay passed: the worst waypoint was 15.9 units and 0.00° off (limits 150
+  and 2°), after a walk and two changes of pace.
+- The same recording with the Shift press taken out failed by 1,300 units, so
+  the check does notice a wrong pace.
 
-### Clock findings
+Shift cannot be replayed as a key. `NVF_PLAY_TEST_MOVE` ignores the walk key; it
+walks only when its entry says `:walk`. The *first version's* `mechanics-tour`
+drifted by thousands of units because its recorder had not bound Shift; binding
+it and replaying it as a key, as was done next, would not have helped.
 
-- The recorder's `t` is the **movement-tick clock**: it freezes while movement
-  ticks pause (Pip-Boy ~21 s, pause menu, VATS, seamless-door black). The
-  motion trace and the replay aids use the **engine clock** (`Time`), which
-  keeps running through those pauses. Scheduling replay from raw recorder `t`
-  put events ~23 s early.
-- Engine log lines carry UTC timestamps. Mapping each `[REC]` event with
-  `wall = log_ts - anchor`, where the anchor is the minimum of `log_ts - raw_t`
-  across events (≈ 0.013 s after the "loading screen down" line), puts events
-  on the same clock as the motion trace and replay aids. Cross-checks: Tab open
-  and close mapped to 51.55 s / 72.99 s against Pip-Boy menu open/close
-  51.64–72.80 s; the door `E` press mapped to 93.37 s against the cell teleport
-  in the trace at 93.41 s.
-- The recording trace ended at 137.5 s (when VATS stopped pose updates) while
-  the F10 mark was at 163.2 s. Pose comparison therefore reports `skipped`
-  when the recording trace does not cover the target, instead of comparing
-  against the last frozen row.
-- One replay also hit a 43.9 s wall-clock hitch that the engine clock clamped
-  to ~0.25 s; aids and trace lost the same time and stayed aligned.
+### Key names
 
-### Alignment checks and walk/run
+`input.register_action` returns success before the engine has read the key's
+name. A name the parser (`parse_dynamic_bind`) does not know is accepted and
+never fires. Ten of the first recorder's 37 bindings were like that on 0.10.1:
+`Left Mouse`, `Right Mouse`, `Middle Mouse`, `Left Ctrl`, `Esc`, `KeyF10` and
+the arrows, so "all 37 bindings accepted" did not mean that they worked. The
+table now uses the parser's names (`MouseLeft`, `ControlLeft`): 31 of its 35 work
+on 0.10.1, and the other four, the arrow keys, work on newer engines. Esc has no
+name at all. `record` says which binds the engine cannot hear.
 
-- Every replay now turns recorded waypoints and F10 marks into hard checks:
-  `align:path` over waypoints (new recordings store them in `recording.json`,
-  sampled every 10 s; older recordings are sampled from `motion.csv` at replay
-  time) and `align:mark#N` over each F10 mark. Default tolerances are 0.75 s
-  trace coverage, 2° heading/pitch and 150 game units of eye position,
-  overridable with `--max-align-angle` / `--max-align-pos`.
-- Marks beyond the recording trace are skipped explicitly (as for the tour's
-  F10 mark at wall 163.20 s against a trace ending at 137.51 s), never
-  compared with the trace's frozen last row.
-- Re-evaluating the old `mechanics-tour` replay with alignment exposed the
-  walk/run mismatch: 11/13 waypoints were out of tolerance, the first at 30 s
-  (328.4 units) and the worst at 110 s (4967.7 units eye drift). The recording
-  had only the 13 earlier recorder binds, with no `rec.shift` key event; the
-  motion trace showed ~84 units/s walking until ~20.05 s and then the ~344
-  units/s run speed.
-- The current `assets/nvf-recorder/main.luau` binds `rec.shift -> Left Shift`,
-  and `KEYMAP` replays it as `NVF_PLAY_TEST_KEYS` `shift`. The engine's
-  test-aid source accepts `shift` (Left Shift) and binds Run to Left Shift;
-  with Always Run on by default, Shift held is the walk mode. A fresh hands-on
-  recording with the updated recorder is still needed to confirm the
-  walk/run transition end to end.
+### Clocks
 
-## Engine and harness findings baked in
+- The recorder's `t` is the **movement-tick clock**: it stands still in the
+  Pip-Boy, the pause menu, VATS and door fades. The motion trace and the test
+  aids use the **engine clock**, which does not. Raw `t` put events about 23 s
+  early in the *first version's* tour.
+- Engine log lines carry UTC time stamps, so each event is placed with
+  `wall = log_ts - anchor`, the anchor being the smallest `log_ts - t`. Checked
+  against menu and door times in the trace, that is right to within 0.1 s.
+- VATS stops the pose trace. A mark after its end is reported as skipped, not
+  compared with the last row.
 
-- The MO2 loader expects the `# This file was automatically generated by Mod
-  Organizer.` header in `plugins.txt`; many live profiles omit it, so the view
-  builder writes it. Plugins with no file in the merged view or `Data_Core` are
-  dropped and listed in `plugins-dropped.txt`.
-- `--version` prints to stdout and writes no engine log, so those cases use
-  stdout checks (`stdout_re:`).
-- A run's engine log lands in `<home>/logs/nvforever-*.log`; the suite copies
-  the newest into the run folder as `engine.log`.
-- With `--play`, the suite sets `NVF_PLAY_AIDS_FROM_SCRIPTS=1` so aid times
-  line up with the first in-world frame, not with loading.
-- Snapshot views use hardlinks, so rebuilding a 508-mod view takes a couple of
-  seconds; only a changed `modlist.txt` / `plugins.txt` hash forces a rebuild.
-- The engine approves a code mod only when the permissions in `codemods.ini`
-  are exactly the set `codemod.toml` declares, **in alphabetical order**. Any
-  other order (or a subset) leaves it disabled. The suite derives the list from
-  `codemod.toml` and sorts it.
-- Binds may contain spaces (`Left Mouse`, `Left Ctrl`); the log parser reads
-  the whole bind string before the `ok` / `FAILED` result.
-- Template lookup accepts MO2's `ini files/` subfolder and is case-insensitive,
-  since stock MO2 profiles store lowercase `fallout.ini` there.
+## Engine behaviour worth knowing
+
+- `modlist.txt` lists the highest priority **first**, and MO2's overwrite folder
+  beats every mod (`crates/fnv-install/src/mo2.rs`).
+- The MO2 loader wants `# This file was automatically generated by Mod
+  Organizer.` as the **first line** of `plugins.txt`; the view writes it.
+- `--version` prints to stdout and writes no log, so such cases use `stdout_re:`.
+- With `--play`, the suite sets `NVF_PLAY_AIDS_FROM_SCRIPTS=1`, so aid times
+  count from the first frame in the world and not from loading.
+- Mod Organizer marks `Fallout.ini` read-only, and Windows does not delete
+  read-only files. The view copies such files without the mark. It never takes
+  the mark off a hard link, because that would change the live mod.
+- The engine approves a code mod only when `codemods.ini` lists exactly the
+  permissions of its `codemod.toml`, **in alphabetical order**.
+- A code mod that calls an API without its permission fails with nothing but
+  `init failed` in the log, as a warning. `no_script_errors` counts it.
+- Code mods hear no keys while the game window is not in front. Cases that press
+  keys have to run with nobody else at the computer.
+- `coc` needs a cell with a marker or a door: `ElDoradoDryLake` works,
+  `IvanpahDryLake` does not (`--cell IvanpahDryLake` does).
+- The test console cannot `save`; `"NVF_PLAY_TEST_KEYS": "24:f5"` can.
+
+Engine bugs are in [engine-bugs.md](engine-bugs.md).
 
 ## Still to verify
 
-- A fresh hands-on recording with the current recorder (`rec.shift` captured)
-  replays its walk/run transitions and passes `align:path` on the real engine.
-- Whether every additional recorder binding (VATS, aim, middle mouse, letters,
-  digits) stays inert in menus during a full hands-on pass; registration was
-  accepted and plain binds do not consume keys.
-- Recording mouse clicks inside Pip-Boy/VATS menus: the bound actions exist,
-  but a hands-on pass has not yet confirmed they all emit `input-action`.
-- Long-session replay drift beyond the first tour; `align:path` / `align:mark#N`
-  now fail outside tolerance, and `pose_samples` in `replay.json` show where
-  an optional periodic resync would be needed.
+- This version and the Dustrunner in the game on Linux, and on a TTW stack or any
+  large mod pack.
+- A recording played by a person, with clicks inside the Pip-Boy and VATS menus.
+- Drift over a recording of several minutes.

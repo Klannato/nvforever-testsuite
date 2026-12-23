@@ -1,65 +1,103 @@
 #!/usr/bin/env python3
-"""Minimal stand-in for the NVForever engine, used by the suite's self-test.
+"""A stand-in for the NVForever engine, for the suite's self-tests.
 
-Understands just enough of the real invocation to exercise the harness:
-``--version``, ``--screenshot <path>``, ``--run-seconds``, and the screenshot
-and digest aids. Writes an engine log into ``$NVFOREVER_HOME/logs``.
+It understands the parts of the real command line and of the test aids that the
+harness uses, writes a run log into ``$NVFOREVER_HOME/logs`` and exits. What
+goes wrong is chosen with FAKE_* variables:
+
+FAKE_EXIT=N              exit code
+FAKE_LOG=text            extra log lines
+FAKE_NO_LOG=1            leave no log
+FAKE_SLEEP=seconds       hang before the run ends
+FAKE_ONCE=path           fail as long as this file does not exist, and make it
+FAKE_NEEDS=a.esp+b.esp   log an error when the view has all of these files
+FAKE_CLASH=c.esp         log another error when the view lacks this file
+FAKE_MOTION_TRACE=path   copy this file as the motion trace
+FAKE_BLANK=1             take screenshots of one colour
 """
-import base64
+import json
 import os
 import shutil
+import struct
 import sys
+import time
+import zlib
 
-PNG = base64.b64decode(
-    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
-)
+STAMP = "2026-01-01T00:00:{:09.6f}Z"
 
 
-def png(path):
-    path = os.path.abspath(path)
-    os.makedirs(os.path.dirname(path), exist_ok=True)
+def png(path, blank):
+    side = 32
+    rows = b"".join(
+        b"\0" + b"".join(bytes((0, 0, 0) if blank else (x * 8, y * 8, x * y % 256)) for x in range(side))
+        for y in range(side)
+    )
+    out = b"\x89PNG\r\n\x1a\n"
+    for tag, body in (
+        (b"IHDR", struct.pack(">IIBBBBB", side, side, 8, 2, 0, 0, 0)), (b"IDAT", zlib.compress(rows)), (b"IEND", b""),
+    ):
+        out += struct.pack(">I", len(body)) + tag + body + struct.pack(">I", zlib.crc32(tag + body))
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     with open(path, "wb") as fh:
-        fh.write(PNG)
+        fh.write(out)
 
 
 def main(argv):
     if "--version" in argv:
-        print("nvforever fake 0.0.0")
+        print("nvforever 0.0.0-fake")
         return 0
+    env = os.environ
+    home = env["NVFOREVER_HOME"]
+    lines = []
 
-    home = os.environ.get("NVFOREVER_HOME", ".")
-    logs = os.path.join(home, "logs")
-    os.makedirs(logs, exist_ok=True)
-    log = os.path.join(logs, "nvforever-fake.log")
-    with open(log, "w", encoding="utf-8") as fh:
-        fh.write("2026-01-01T00:00:00Z  INFO nvforever: fake engine started\n")
+    def log(level, text, at=0.0):
+        lines.append(f"{STAMP.format(at)} {level:>5} nvforever: {text}")
 
-    if os.environ.get("FAKE_FAIL"):
-        with open(log, "a", encoding="utf-8") as fh:
-            fh.write("2026-01-01T00:00:01Z ERROR nvforever::fake: injected failure\n")
-        print("injected failure")
-        return 3
+    log("INFO", "fake engine started")
+    with open(os.path.join(home, "seen.json"), "w", encoding="utf-8") as fh:
+        json.dump({"argv": argv, "env": {k: v for k, v in env.items() if k.startswith("NVF")}}, fh)
+    time.sleep(float(env.get("FAKE_SLEEP", 0)))
+    code = int(env.get("FAKE_EXIT", 0))
+
+    mods = os.path.join(argv[argv.index("--mo2") + 1], "mods", argv[argv.index("--profile") + 1]) if "--mo2" in argv else ""
+    have = set(os.listdir(mods)) if mods else set()
+    needs = env.get("FAKE_NEEDS")
+    if needs and set(needs.split("+")) <= have:
+        log("ERROR", f"record 0x{len(have):08X} is broken")
+    clash = env.get("FAKE_CLASH")
+    if clash and clash not in have:
+        log("ERROR", "a master file is missing")
+    once = env.get("FAKE_ONCE")
+    if once and not os.path.exists(once):
+        open(once, "w").close()
+        log("ERROR", "a hiccup")
 
     for i, arg in enumerate(argv):
-        if arg == "--screenshot" and i + 1 < len(argv):
-            png(argv[i + 1])
-
-    shots = os.environ.get("NVF_PLAY_TEST_SHOTS", "")
-    for entry in [s for s in shots.split(",") if s]:
-        _seconds, _, path = entry.partition(":")
-        png(path or "shot.png")
-
-    trace_src = os.environ.get("FAKE_MOTION_TRACE")
-    trace_dst = os.environ.get("NVF_PLAY_TEST_MOTION_TRACE")
-    if trace_src and trace_dst and os.path.isfile(trace_src):
-        os.makedirs(os.path.dirname(os.path.abspath(trace_dst)), exist_ok=True)
-        shutil.copyfile(trace_src, trace_dst)
-
-    with open(log, "a", encoding="utf-8") as fh:
-        fh.write("2026-01-01T00:00:01Z  INFO nvforever: scripts: 10 frames, unhandled calls 0, stubbed 0\n")
-        fh.write("2026-01-01T00:00:02Z  INFO nvforever: run finished after 1.0s (60.0 per second)\n")
-        fh.write("2026-01-01T00:00:02Z  INFO nvforever: the game exited normally\n")
-    return 0
+        if arg == "--screenshot":
+            png(argv[i + 1], False)
+    for entry in filter(None, env.get("NVF_PLAY_TEST_SHOTS", "").split(",")):
+        png(entry.partition(":")[2], bool(env.get("FAKE_BLANK")))
+    trace, wanted = env.get("FAKE_MOTION_TRACE"), env.get("NVF_PLAY_TEST_MOTION_TRACE")
+    if trace and wanted:
+        shutil.copyfile(trace, wanted)
+    with open(os.path.join(home, "codemods.ini"), encoding="utf-8") as fh:
+        if "nvf-recorder=1" in fh.read():
+            for at, text in (
+                (1, "bind rec.mark -> F10 ok"), (1, "recorder probe initialized"), (2, "axis t=1.000 move=0.00,1.00 look=0.000,0.000"),
+                (3, "key t=2.000 name=rec.e pressed=true"), (3.5, "key t=2.500 name=rec.e pressed=false"), (5, "MARK t=4.000 index=1"),
+            ):
+                log("INFO", "[REC] " + text, at)
+    lines += filter(None, env.get("FAKE_LOG", "").split("\n"))
+    log("INFO", "scripts: 10 frames, unhandled calls 2, stubbed 1", 9)
+    log("INFO", "run finished after 1.0s (60.0 per second)", 9)
+    if code == 0:
+        log("INFO", "the game exited normally", 9)
+    if not env.get("FAKE_NO_LOG"):
+        os.makedirs(os.path.join(home, "logs"), exist_ok=True)
+        with open(os.path.join(home, "logs", "nvforever-fake.log"), "w", encoding="utf-8") as fh:
+            fh.write("\n".join(lines) + "\n")
+    print("fake engine: done")
+    return code
 
 
 if __name__ == "__main__":

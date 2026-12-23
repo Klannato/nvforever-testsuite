@@ -1,0 +1,57 @@
+[top_speed]
+type = "float"
+default = 55.0
+min = 15.0
+max = 75.0
+description = "Top speed on level ground, in miles per hour."
+
+[power]
+type = "float"
+default = 1.0
+min = 0.3
+max = 2.0
+description = "Engine strength. Higher accelerates harder and climbs steeper slopes."
+
+[grip]
+type = "float"
+default = 1.0
+min = 0.4
+max = 1.6
+description = "Tyre grip. Lower slides more; higher turns tighter but rolls over sooner."
+
+[camera_distance]
+type = "float"
+default = 330.0
+min = 180.0
+max = 700.0
+description = "How far the chase camera sits behind the car, in game units."
+
+[metric]
+type = "bool"
+default = false
+description = "Show the speed in km/h instead of mph."
+
+[key_call]
+type = "text"
+default = "B"
+description = "Key that parks the car in front of you."
+
+[key_drive]
+type = "text"
+default = "E"
+description = "Key that gets in and out."
+
+[key_trunk]
+type = "text"
+default = "G"
+description = "Key that opens the trunk. (T is the game's own Wait key.)"
+
+[key_lights]
+type = "text"
+default = "L"
+description = "Key that switches the headlights."
+
+[key_handbrake]
+type = "text"
+default = "Space"
+description = "Handbrake."

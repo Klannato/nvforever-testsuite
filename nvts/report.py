@@ -6,14 +6,37 @@ import os
 import time
 
 from .config import Config
+from .engine import RunResult, new_dir
 
 
-def write_report(cfg: Config, results, extra: dict | None = None) -> str:
-    batch = os.path.join(cfg.artifacts_dir, "batches", time.strftime("%Y%m%d-%H%M%S"))
-    os.makedirs(batch, exist_ok=True)
+def headline(results: list[RunResult]) -> str:
+    """"5/6 passed, 1 failed, 1 flaky, 2 skipped": nothing hides behind the pass count."""
+    count = {s: sum(r.status == s for r in results) for s in ("pass", "fail", "error", "skip")}
+    bits = [f"{count['pass']}/{len(results) - count['skip']} passed"]
+    for status, word in (("fail", "failed"), ("error", "did not run")):
+        if count[status]:
+            bits.append(f"{count[status]} {word}")
+    flaky = sum(r.flaky for r in results)
+    if flaky:
+        bits.append(f"{flaky} flaky")
+    if count["skip"]:
+        bits.append(f"{count['skip']} case(s) skipped")
+    checks = sum(len(r.skipped()) for r in results)
+    if checks:
+        bits.append(f"{checks} check(s) skipped")
+    return ", ".join(bits)
+
+
+def _cell(value) -> str:
+    return str(value).replace("|", "\\|").replace("\n", " ")
+
+
+def write_report(cfg: Config, results: list[RunResult], extra: dict | None = None) -> str:
+    batch = new_dir(os.path.join(cfg.artifacts_dir, "batches"), time.strftime("%Y%m%d-%H%M%S"))
     payload = {
         "schema": "nvts.batch/1",
         "created": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+        "headline": headline(results),
         "results": [r.to_dict() for r in results],
         "extra": extra or {},
     }
@@ -21,40 +44,25 @@ def write_report(cfg: Config, results, extra: dict | None = None) -> str:
         json.dump(payload, fh, indent=2)
 
     lines = ["# NVForever test suite", ""]
-    if extra:
-        for k, v in extra.items():
-            lines.append(f"- **{k}:** {v}")
-        lines.append("")
-    passed = sum(1 for r in results if r.status == "pass")
-    lines.append(f"**{passed}/{len(results)} passed** — {time.strftime('%Y-%m-%d %H:%M:%S')}")
-    lines.append("")
-    lines.append("| case | layer | status | exit | s | errors | warnings | script errors | failed checks |")
-    lines.append("|---|---|---|---:|---:|---:|---:|---:|---|")
+    lines += [f"- **{k}:** {v}" for k, v in (extra or {}).items() if v]
+    lines += ["", f"**{headline(results)}** ({time.strftime('%Y-%m-%d %H:%M:%S')})", ""]
+    lines.append("| case | layer | status | exit | s | fps | errors | warnings | script errors | failed checks |")
+    lines.append("|---|---|---|---:|---:|---:|---:|---:|---:|---|")
     for r in results:
-        bad = ", ".join(c.name for c in r.failed()) or ""
-        meta = r.meta or {}
-        lines.append(
-            "| {id} | {layer} | {status} | {exit} | {dur} | {err} | {warn} | {serr} | {bad} |".format(
-                id=r.case_id,
-                layer=r.layer,
-                status=r.status,
-                exit="-" if r.exit_code is None else r.exit_code,
-                dur=f"{r.duration:.0f}",
-                err=meta.get("errors", "?"),
-                warn=meta.get("warnings", "?"),
-                serr=meta.get("script_errors", "?"),
-                bad=bad,
-            )
-        )
-    lines.append("")
-    lines.append("## Runs")
+        row = [
+            r.case_id, r.layer, "pass (flaky)" if r.flaky else r.status,
+            "-" if r.exit_code is None else r.exit_code, f"{r.duration:.0f}",
+            *(r.meta.get(k, "-") for k in ("fps", "errors", "warnings", "script_errors")),
+            ", ".join(c.name for c in r.failed()),
+        ]
+        lines.append("| " + " | ".join(_cell(v) for v in row) + " |")
+    lines += ["", "## Runs"]
     for r in results:
-        lines.append(f"- `{r.case_id}`: `{r.run_dir}` — {r.describe()}")
-        skipped = [c for c in r.checks if c.ok is None]
-        for c in skipped:
-            lines.append(f"  - skipped `{c.name}`: {c.detail}")
-    lines.append("")
-    path = os.path.join(batch, "summary.md")
-    with open(path, "w", encoding="utf-8") as fh:
-        fh.write("\n".join(lines))
+        lines.append(f"- `{r.case_id}`: `{r.run_dir}`: {r.describe()}")
+        if r.status == "skip":
+            lines.append(f"  - skipped: {r.meta.get('skip_reason')}")
+        lines += [f"  - failed first in `{path}`" for path in r.failed_attempts]
+        lines += [f"  - skipped `{c.name}`: {c.detail}" for c in r.skipped()]
+    with open(os.path.join(batch, "summary.md"), "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines) + "\n")
     return batch
