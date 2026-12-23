@@ -7,3 +7,4 @@ view/
 golden/*
 !golden/.gitkeep
 my-mods/
+mods/dustrunner/
