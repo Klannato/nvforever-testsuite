@@ -1,7 +1,7 @@
 -- nvf-recorder: play-test recorder used by the nvts test suite.
 -- Emits [REC] lines into the engine log:
 --   * every bound input action (key/button press and release, with action name)
---   * MARK events for F10 (and KeyF10 as an alternate spelling)
+--   * MARK events for the mark key (config.toml: mark_key, F10 by default)
 --   * player movement ticks (feet/velocity/grounded, every 0.25 s of game time)
 --   * move-axis changes (for replay MOVE entries)
 -- The action bindings cover the gameplay inputs replay needs (use/aim, VATS,
@@ -16,30 +16,31 @@ local last_mx = 99.0
 local last_my = 99.0
 local marks = 0
 
--- Bind strings follow the settings file's spelling ("F5", "Left Mouse", "Tab")
--- and the code-mod example's "KeyX" form. Registration failures are logged
--- rather than thrown so a probe run still tells us which binds were accepted.
+-- Only names the engine's own parser knows (parse_dynamic_bind) ever fire.
+-- input.register_action answers before the engine has read the name, so a name
+-- such as "Left Mouse" or "Esc" looks accepted and then stays silent; the
+-- suite's self-test checks this table against the parser's list.
 local BINDINGS = {
-    -- Recording controls
+    -- Recording controls (config.toml's mark_key and stop_key win)
     { "rec.mark", "F10" },
-    { "rec.mark_alt", "KeyF10" },
     { "rec.stop", "F11" },
     { "rec.f6", "F6" },
     { "rec.f7", "F7" },
     -- Gameplay keys the replay needs to reproduce (binds do not steal keys)
     { "rec.e", "KeyE" },
     { "rec.tab", "Tab" },
-    { "rec.use", "Left Mouse" },
-    { "rec.aim", "Right Mouse" },
-    { "rec.middle", "Middle Mouse" },
+    { "rec.use", "MouseLeft" },
+    { "rec.aim", "MouseRight" },
+    { "rec.middle", "MouseMiddle" },
     { "rec.enter", "Enter" },
-    { "rec.esc", "Esc" },
+    -- Esc has no name a code mod may use. The arrows work on engines newer than
+    -- 0.10.1; there these four are silent.
     { "rec.up", "ArrowUp" },
     { "rec.down", "ArrowDown" },
     { "rec.left", "ArrowLeft" },
     { "rec.right", "ArrowRight" },
-    { "rec.sneak", "Left Ctrl" },
-    { "rec.shift", "Left Shift" },
+    { "rec.sneak", "ControlLeft" },
+    { "rec.shift", "ShiftLeft" },
     { "rec.space", "Space" },
     { "rec.r", "KeyR" },
     { "rec.v", "KeyV" },
@@ -75,8 +76,9 @@ end
 function on_init()
     events_v02.subscribe("movement-tick")
     events_v02.subscribe("input-action")
+    local chosen = { ["rec.mark"] = config.get_text("mark_key"), ["rec.stop"] = config.get_text("stop_key") }
     for _, b in ipairs(BINDINGS) do
-        log_bind(b[1], b[2])
+        log_bind(b[1], chosen[b[1]] or b[2])
     end
     log.info("[REC] recorder probe initialized")
 end
@@ -84,7 +86,7 @@ end
 function on_event_v02(kind, data)
     if kind == "input-action" then
         log.info(string.format("[REC] key t=%.3f name=%s pressed=%s", t, data.name, tostring(data.pressed)))
-        if data.pressed and (data.name == "rec.mark" or data.name == "rec.mark_alt") then
+        if data.pressed and data.name == "rec.mark" then
             marks = marks + 1
             log.info(string.format("[REC] MARK t=%.3f index=%d", t, marks))
         end

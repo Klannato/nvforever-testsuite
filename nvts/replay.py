@@ -15,20 +15,18 @@ import json
 import math
 import os
 
-from .checks import image_rmse
+from . import image
+from .checks import profile_hash_of
 from .config import Config
-from .engine import CheckResult, run_case
-from .record import load_recording
-from .trace import (
-    WAYPOINT_INTERVAL_S,
-    nearest_pose,
-    nearest_pose_at,
-    read_trace,
-    rows_end_s,
-    sample_waypoints,
-)
-from .view import ensure_view, profile_hash
+from .engine import MAX_ENV_CHARS, CheckResult, run_case
+from .record import load_recording, slug
+from .trace import WAYPOINT_INTERVAL_S, Poses, RecordingError, read_trace, sample_waypoints
+from .view import ensure_view
 
+# The Run key. It is not replayed as a key: a held MOVE aid overrides the walk
+# switch every frame (test_aid.rs, keys_and_controls), so only ":walk" on the
+# MOVE entry itself makes the player walk.
+WALK_ACTION = "rec.shift"
 # Registered action -> engine KEYS name. Actions that only exist for the
 # recorder (mark/stop/F6/F7) are deliberately not replayed.
 KEYMAP = {
@@ -44,7 +42,6 @@ KEYMAP = {
     "rec.left": "left",
     "rec.right": "right",
     "rec.sneak": "ctrl",
-    "rec.shift": "shift",
     "rec.space": "space",
     "rec.r": "r",
     "rec.v": "v",
@@ -62,9 +59,9 @@ KEYMAP = {
 LOOK_HZ = 20.0
 LOOK_EPS_HEADING_RAD = 0.002   # ~0.11 degrees
 LOOK_EPS_PITCH_RAD = 0.002
-# Single environment variables are capped (~128 KB per argument on Linux), so
-# keep the LOOK aid comfortably below that even for long recordings.
-MAX_LOOK_CHARS = 90_000
+# Look samples are thinned until they fit one environment variable.
+MAX_LOOK_CHARS = MAX_ENV_CHARS - 1000
+MIN_LOOK_HZ = 0.5
 MOVE_EPS = 0.02
 
 # Replay alignment defaults. An open-loop replay is never bit-exact, but it
@@ -108,31 +105,63 @@ def _event_time(entry: dict) -> float:
     return float(entry["t"])
 
 
-def _build_keys(key_events: list[dict]) -> list[str]:
+def _build_keys(key_events: list[dict], t_end: float) -> list[str]:
     """Translate recorded presses into KEYS entries, pairing holds by wall time."""
     pending: dict[str, float] = {}
     entries: list[tuple[float, str]] = []
+
+    def add(key: str, start: float, end: float | None) -> None:
+        hold = "" if end is None or end - start < 0.03 else f":{end - start:.2f}"
+        entries.append((start, f"{start:.2f}:{key}{hold}"))
+
     for entry in key_events:
         key = KEYMAP.get(entry.get("name"))
         if not key:
             continue
         t = _event_time(entry)
-        name = entry["name"]
         if entry.get("pressed"):
-            pending[name] = t
-        elif name in pending:
-            t0 = pending.pop(name)
-            hold = t - t0
-            if hold >= 0.03:
-                entries.append((t0, f"{t0:.2f}:{key}:{hold:.2f}"))
-            else:
-                entries.append((t0, f"{t0:.2f}:{key}"))
-    for _name, t0 in pending.items():
-        key = KEYMAP.get(_name)
-        if key:
-            entries.append((t0, f"{t0:.2f}:{key}"))
+            if key in pending:
+                # The release was lost (a menu took it): keep the press, as a tap.
+                add(key, pending[key], None)
+            pending[key] = t
+        elif key in pending:
+            add(key, pending.pop(key), t)
+    for key, start in pending.items():
+        add(key, start, max(start, t_end))  # still down when the recording ended
     entries.sort(key=lambda item: item[0])
     return [text for _t, text in entries]
+
+
+def _build_moves(rec: dict) -> list[str]:
+    """MOVE entries from the recorded stick/key axes, walking while Shift was down.
+
+    With Always Run on (the game's default) the Run key is the walk key; a
+    recording made with it off says ``"always_run": false``.
+    """
+    always_run = rec.get("always_run", True)
+    events = [(_event_time(e), "axis", e["move"]) for e in rec.get("axes") or []]
+    events += [
+        (_event_time(e), "run-key", bool(e.get("pressed")))
+        for e in rec.get("keys") or []
+        if e.get("name") == WALK_ACTION
+    ]
+    events.sort(key=lambda e: e[0])
+    move, run_key, last, out = (0.0, 0.0), False, None, []
+    for t, kind, value in events:
+        if kind == "axis":
+            move = (round(value[0], 2), round(value[1], 2))
+        else:
+            run_key = value
+        still = max(abs(move[0]), abs(move[1])) <= MOVE_EPS
+        walk = not still and run_key == always_run
+        now = (*move, walk)
+        if last and last[2] == walk and all(abs(a - b) <= MOVE_EPS for a, b in zip(now[:2], last[:2])):
+            continue
+        if last is None and still:
+            continue
+        last = now
+        out.append(f"{t:.2f}:{move[1]:.2f}:{move[0]:.2f}{':walk' if walk else ''}")
+    return out
 
 
 def build_schedule(rec: dict, rec_dir: str) -> dict:
@@ -143,114 +172,80 @@ def build_schedule(rec: dict, rec_dir: str) -> dict:
     # for very long recordings, never the whole tour in 11-degree steps.
     hz, eps_h, eps_p = LOOK_HZ, LOOK_EPS_HEADING_RAD, LOOK_EPS_PITCH_RAD
     look = _build_look(rows, hz, eps_h, eps_p)
-    while len(",".join(look)) > MAX_LOOK_CHARS and hz > 2.0:
-        hz = max(2.0, hz * 0.75)
-        eps_h *= 1.5
-        eps_p *= 1.5
+    while len(",".join(look)) > MAX_LOOK_CHARS and hz > MIN_LOOK_HZ:
+        hz, eps_h, eps_p = max(MIN_LOOK_HZ, hz * 0.75), eps_h * 1.2, eps_p * 1.2
         look = _build_look(rows, hz, eps_h, eps_p)
 
-    moves: list[str] = []
-    prev = None
-    for entry in rec.get("axes") or []:
-        mx, my = entry["move"]
-        key = (round(mx, 2), round(my, 2))
-        if prev is not None and abs(key[0] - prev[0]) <= MOVE_EPS and abs(key[1] - prev[1]) <= MOVE_EPS:
-            continue
-        prev = key
-        moves.append(f"{_event_time(entry):.2f}:{my:.2f}:{mx:.2f}")
+    t_end = Poses(rows).end or 0.0
+    moves = _build_moves(rec)
+    keys = _build_keys(rec.get("keys") or [], t_end)
+    aids = {
+        name: ",".join(entries)
+        for name, entries in (
+            ("NVF_PLAY_TEST_LOOK", look), ("NVF_PLAY_TEST_MOVE", moves), ("NVF_PLAY_TEST_KEYS", keys),
+        )
+        if entries
+    }
+    for name, value in aids.items():
+        if len(value) > MAX_ENV_CHARS:
+            raise RecordingError(f"the recording is too long to replay: {name} needs {len(value)} characters")
 
-    keys = _build_keys(rec.get("keys") or [])
-
-    aids = {}
-    if look:
-        aids["NVF_PLAY_TEST_LOOK"] = ",".join(look)
-    if moves:
-        aids["NVF_PLAY_TEST_MOVE"] = ",".join(moves)
-    if keys:
-        aids["NVF_PLAY_TEST_KEYS"] = ",".join(keys)
-
-    t_end = float(rows[-1]["t"]) if rows else 0.0
     marks = [_event_time(m) for m in rec.get("marks") or []]
     mark = marks[0] if marks else t_end
     return {
         "aids": aids,
         "look": len(look),
+        "look_hz": round(hz, 2),
         "moves": len(moves),
         "keys": len(keys),
         "trace_rows": len(rows),
         "trace_header": header,
         "t_end": t_end,
         "mark": mark,
-        "end_seconds": int(math.ceil(max(t_end, mark) + 8)),
+        "end_seconds": int(math.ceil(max(t_end, *marks, mark) + 8)),
     }
-
-
-def _nearest_pose(path: str, t_target: float) -> dict | None:
-    return nearest_pose_at(path, t_target)
 
 
 def _wrap_deg(delta: float) -> float:
     return (delta + 180.0) % 360.0 - 180.0
 
 
+def _poses(path: str) -> Poses:
+    try:
+        return Poses(read_trace(path)[0])
+    except (OSError, ValueError):
+        return Poses([])
+
+
 def _pose_comparison(
-    rec_trace: str, replay_trace: str, t_target: float,
-    tolerance: float = TRACE_COVERAGE_TOLERANCE_S,
+    recorded: Poses, replayed: Poses, t_target: float, tolerance: float = TRACE_COVERAGE_TOLERANCE_S
 ) -> dict | None:
-    if not os.path.isfile(replay_trace):
-        return None
-    rec_pose = _nearest_pose(rec_trace, t_target)
-    rep_pose = _nearest_pose(replay_trace, t_target)
+    rec_pose, rep_pose = recorded.nearest(t_target), replayed.nearest(t_target)
     if not rec_pose or not rep_pose:
         return None
+    out: dict = {"target_time_s": round(t_target, 3)}
     if abs(rec_pose["t"] - t_target) > tolerance:
-        return {
-            "target_time_s": round(t_target, 3),
-            "skipped": (
-                f"recording trace ends at {rec_pose['t']:.2f}s, "
-                f"before the target at {t_target:.2f}s"
-            ),
-        }
-    if abs(rep_pose["t"] - t_target) > tolerance:
-        return {
-            "target_time_s": round(t_target, 3),
-            "skipped": (
-                f"replay trace nearest row is {rep_pose['t']:.2f}s, "
-                f"not within {tolerance:.2f}s of {t_target:.2f}s"
-            ),
-        }
-    out = {
-        "target_time_s": round(t_target, 3),
-        "recorded": rec_pose,
-        "replay": rep_pose,
-        "delta_time_s": round(rep_pose["t"] - rec_pose["t"], 3),
-        "delta_heading_deg": round(_wrap_deg(rep_pose["heading_deg"] - rec_pose["heading_deg"]), 2),
-        "delta_pitch_deg": round(rep_pose["pitch_deg"] - rec_pose["pitch_deg"], 2),
-    }
-    if all(k in rec_pose and k in rep_pose for k in ("x", "y", "z")):
-        dist = math.sqrt(sum((rep_pose[k] - rec_pose[k]) ** 2 for k in ("x", "y", "z")))
-        out["delta_pos_units"] = round(dist, 1)
+        out["skipped"] = (
+            f"recording trace ends at {rec_pose['t']:.2f}s, before the target at {t_target:.2f}s"
+        )
+    elif abs(rep_pose["t"] - t_target) > tolerance:
+        out["skipped"] = (
+            f"replay trace nearest row is {rep_pose['t']:.2f}s, not within {tolerance:.2f}s of {t_target:.2f}s"
+        )
+    else:
+        out.update(recorded=rec_pose, replay=rep_pose, **_pose_delta(rec_pose, rep_pose))
     return out
 
 
-def _pose_samples(rec_trace: str, replay_trace: str, count: int = 8) -> list[dict]:
+def _pose_samples(recorded: Poses, replayed: Poses, count: int = 8) -> list[dict]:
     """Pose deltas at points spread across the recorded trace's coverage."""
-    try:
-        rows, _ = read_trace(rec_trace)
-        rep_rows, _ = read_trace(replay_trace)
-    except (OSError, ValueError):
-        return []
-    if not rows or not rep_rows:
-        return []
-    rec_end = float(rows[-1]["t"])
-    rep_end = float(rep_rows[-1]["t"])
-    end = min(rec_end, rep_end)
+    end = min(recorded.end or 0.0, replayed.end or 0.0)
     if end <= 0:
         return []
     out: list[dict] = []
     for i in range(count):
         t = end * (0.1 + 0.85 * i / max(1, count - 1))
-        cmp_ = _pose_comparison(rec_trace, replay_trace, t)
+        cmp_ = _pose_comparison(recorded, replayed, t)
         if cmp_ and "skipped" not in cmp_:
             out.append(
                 {
@@ -327,7 +322,7 @@ def _alignment_entry(
     return entry
 
 
-def _waypoint_pose(entry: dict, rows: list[dict]) -> tuple[float, dict | None]:
+def _waypoint_pose(entry: dict, recorded: Poses) -> tuple[float, dict | None]:
     """Read a stored or sampled waypoint as (target time, recorded pose)."""
     target = entry.get("t")
     pose = entry.get("pose")
@@ -349,7 +344,7 @@ def _waypoint_pose(entry: dict, rows: list[dict]) -> tuple[float, dict | None]:
             if axis in entry:
                 out[axis] = float(entry[axis])
         return target_t, out
-    return target_t, nearest_pose(rows, target_t)
+    return target_t, recorded.nearest(target_t)
 
 
 def _worst(entries: list[dict]) -> tuple[str, dict]:
@@ -423,10 +418,11 @@ def evaluate_alignment(
         source = f"recorded trace every {interval:g}s"
         raw_waypoints = sample_waypoints(rec_rows, interval) if rec_rows else []
 
+    recorded, replayed = Poses(rec_rows), Poses(rep_rows)
     waypoints: list[dict] = []
     for wp in raw_waypoints:
-        target_t, rec_pose = _waypoint_pose(wp, rec_rows)
-        rep_pose = nearest_pose(rep_rows, target_t) if rep_rows else None
+        target_t, rec_pose = _waypoint_pose(wp, recorded)
+        rep_pose = replayed.nearest(target_t)
         waypoints.append(
             _alignment_entry(
                 "waypoint",
@@ -442,8 +438,7 @@ def evaluate_alignment(
     for i, mark in enumerate(rec.get("marks") or [], start=1):
         target_t = _event_time(mark)
         index = int(mark.get("index") or i)
-        rec_pose = nearest_pose(rec_rows, target_t) if rec_rows else None
-        rep_pose = nearest_pose(rep_rows, target_t) if rep_rows else None
+        rec_pose, rep_pose = recorded.nearest(target_t), replayed.nearest(target_t)
         marks.append(
             _alignment_entry(
                 "mark",
@@ -456,12 +451,12 @@ def evaluate_alignment(
             )
         )
 
-    worst_text, worst = _worst(waypoints + marks)
+    _text, worst = _worst(waypoints + marks)
     out = {
         "limits": limits,
         "waypoints_source": source,
-        "recording_trace_end_s": rows_end_s(rec_rows),
-        "replay_trace_end_s": rows_end_s(rep_rows),
+        "recording_trace_end_s": recorded.end,
+        "replay_trace_end_s": replayed.end,
         "waypoints": waypoints,
         "marks": marks,
         "worst": worst,
@@ -472,6 +467,8 @@ def evaluate_alignment(
 
 
 def _entry_delta_text(entry: dict) -> str:
+    if "delta_heading_deg" not in entry:
+        return entry.get("detail") or "not compared"
     bits = [
         f"heading {entry['delta_heading_deg']:+.2f} deg",
         f"pitch {entry['delta_pitch_deg']:+.2f} deg",
@@ -545,76 +542,71 @@ def alignment_checks(alignment: dict) -> list[CheckResult]:
     return checks
 
 
+def _evidence(rec: dict, rec_dir: str, when: float) -> list[str]:
+    """The recording's own screenshots, nearest ``when`` first."""
+    timed = []
+    for s in rec.get("shots") or []:
+        path = os.path.join(rec_dir, s["path"])
+        if not os.path.isfile(path):  # recordings used to store absolute paths
+            path = os.path.join(rec_dir, "shots", os.path.basename(s["path"].replace("\\", "/")))
+        timed.append((abs(float(s["t"]) - when), path))
+    timed += [(0.0, os.path.join(rec_dir, rel)) for rel in rec.get("user_shots") or []]
+    return [path for _d, path in sorted(timed) if os.path.isfile(path)]
+
+
 def replay(
     cfg: Config,
     recording_path: str,
-    no_view: bool = False,
+    no_mods: bool = False,
     max_angle_deg: float = DEFAULT_MAX_ALIGN_ANGLE_DEG,
     max_pos_units: float = DEFAULT_MAX_ALIGN_POS_UNITS,
 ) -> dict:
     rec, rec_dir = load_recording(recording_path)
     sched = build_schedule(rec, rec_dir)
-    view = None if no_view else ensure_view(cfg).path
-
-    current_hash = None
-    try:
-        current_hash = profile_hash(cfg)
-    except Exception:
-        pass
+    view = None if no_mods else ensure_view(cfg).path
+    current_hash = profile_hash_of(cfg)
     hash_matches = bool(rec.get("profile_hash")) and rec.get("profile_hash") == current_hash
 
-    marks = [_event_time(m) for m in rec.get("marks") or []]
-    mark = marks[0] if marks else sched["t_end"]
-    shots = [
-        {"t": round(max(0.0, mark - 1.0), 1), "name": "before-mark.png"},
-        {"t": round(mark, 1), "name": "mark.png"},
-        {"t": round(mark + 2.0, 1), "name": "after-mark.png"},
-    ]
+    # The first mark keeps the plain names; later ones get their number.
+    marks = [_event_time(m) for m in rec.get("marks") or []] or [sched["t_end"]]
+    shots, shot_checks = [], []
+    for i, when in enumerate(marks, start=1):
+        suffix = "" if i == 1 else f"-{i}"
+        for word, at in (("before-mark", max(0.0, when - 1.0)), ("mark", when), ("after-mark", when + 2.0)):
+            shots.append(f"{at:.1f}:{word}{suffix}.png")
+        shot_checks.append(f"shot:mark{suffix}.png")
+    mark = marks[0]
     case = {
-        "id": f"replay-{rec.get('name') or 'recording'}",
+        "id": f"replay-{slug(rec.get('name') or 'recording')}",
         "layer": "R",
-        "world": "view",
+        "world": "view" if view else "engine",
         "args": ["--play"],
         "load": os.path.join(rec_dir, rec.get("checkpoint") or "checkpoint.nvfsave"),
         "seconds": sched["end_seconds"],
         "aids": sched["aids"],
         "env": {"NVF_PLAY_TEST_MOTION_TRACE": "{run_dir}/replay-motion.csv"},
-        "shots": [f"{s['t']:g}:{s['name']}" for s in shots],
-        "checks": [
-            "exit_ok",
-            "no_errors",
-            "no_panic",
-            "exited_normally",
-            "shot:mark.png",
-        ],
+        "shots": shots,
+        "checks": ["exit_ok", "no_errors", "no_panic", "exited_normally", *shot_checks],
     }
-    result = run_case(
-        cfg,
-        case,
-        view_dir=view,
-        extra_env={"NVF_PLAY_AIDS_FROM_SCRIPTS": "1"},
-        tag=None,
-    )
+    result = run_case(cfg, case, view_dir=view)
 
     # Informational visual distance against the recording's nearest evidence.
     distances = []
-    rec_shots = []
-    for s in rec.get("shots") or []:
-        rec_shots.append((abs(float(s["t"]) - mark), os.path.join(rec_dir, s["path"])))
-    for rel in rec.get("user_shots") or []:
-        rec_shots.append((0.0, os.path.join(rec_dir, rel)))
     got = result.shots.get("mark.png")
     if got and os.path.isfile(got):
-        for _distance, path in sorted(rec_shots)[:3]:
-            if os.path.isfile(path):
-                value = image_rmse(got, path)
-                if value is not None:
-                    distances.append({"recorded": os.path.relpath(path, rec_dir), "rmse": value})
+        for path in _evidence(rec, rec_dir, mark)[:3]:
+            entry: dict = {"recorded": os.path.relpath(path, rec_dir)}
+            try:
+                entry["rmse"] = image.rmse(got, path)
+            except (image.ImageError, OSError) as exc:
+                entry["error"] = str(exc)
+            distances.append(entry)
 
     replay_trace = os.path.join(result.run_dir, "replay-motion.csv")
-    rec_trace = os.path.join(rec_dir, rec.get("motion_trace") or "motion.csv")
-    pose_at_mark = _pose_comparison(rec_trace, replay_trace, mark)
-    pose_samples = _pose_samples(rec_trace, replay_trace)
+    recorded = _poses(os.path.join(rec_dir, rec.get("motion_trace") or "motion.csv"))
+    replayed = _poses(replay_trace)
+    pose_at_mark = _pose_comparison(recorded, replayed, mark)
+    pose_samples = _pose_samples(recorded, replayed)
     alignment = evaluate_alignment(
         rec,
         rec_dir,
@@ -626,10 +618,7 @@ def replay(
     # recorded path (or misses a posed mark) fails, rather than passing only
     # because the engine did not crash.
     result.checks.extend(alignment_checks(alignment))
-    if result.status != "error":
-        result.status = "fail" if result.failed() else "pass"
-    with open(os.path.join(result.run_dir, "result.json"), "w", encoding="utf-8") as fh:
-        json.dump(result.to_dict(), fh, indent=2)
+    result.finish()
 
     payload = {
         "schema": "nvts.replay/1",
@@ -643,7 +632,8 @@ def replay(
         "aids_bytes": {k: len(v) for k, v in sched["aids"].items()},
         "notes": [
             "activation targets are not recorded (no ref in the trace); use FACE/ACTIVATE cases for those",
-            "menu keys replay only as well as the recorder captured them",
+            "menu keys replay only as well as the recorder captured them; NVForever 0.10.1 lets a code "
+            "mod bind neither Esc nor the arrow keys, so those presses are never in a recording",
             "recorder event times are mapped from engine-log wall timestamps onto the motion-trace clock",
         ],
         "pose_at_mark": pose_at_mark,

@@ -8,7 +8,7 @@
       "seconds": 35,
       "aids": {"NVF_PLAY_TEST_LOOK": "22:0:-5,28:120:-8"},
       "shots": ["26:enter.png"],
-      "checks": ["exit_ok", "no_errors", "no_panic", "shot:enter.png"]
+      "checks": ["exit_ok", "no_errors", "no_panic", "not_blank:enter.png"]
     },
     {
       "id": "l3-primm",
@@ -18,7 +18,7 @@
       "seconds": 35,
       "aids": {"NVF_PLAY_TEST_LOOK": "22:0:-5,28:90:-8"},
       "shots": ["26:enter.png"],
-      "checks": ["exit_ok", "no_errors", "no_panic", "shot:enter.png"]
+      "checks": ["exit_ok", "no_errors", "no_panic", "not_blank:enter.png"]
     },
     {
       "id": "l3-freeside",
@@ -28,7 +28,7 @@
       "seconds": 35,
       "aids": {"NVF_PLAY_TEST_LOOK": "22:0:-5,28:180:-8"},
       "shots": ["26:enter.png"],
-      "checks": ["exit_ok", "no_errors", "no_panic", "shot:enter.png"]
+      "checks": ["exit_ok", "no_errors", "no_panic", "not_blank:enter.png"]
     },
     {
       "id": "l3-boulder-city",
@@ -38,7 +38,7 @@
       "seconds": 35,
       "aids": {"NVF_PLAY_TEST_LOOK": "22:0:-5,28:270:-8"},
       "shots": ["26:enter.png"],
-      "checks": ["exit_ok", "no_errors", "no_panic", "shot:enter.png"]
+      "checks": ["exit_ok", "no_errors", "no_panic", "not_blank:enter.png"]
     },
     {
       "id": "l3-strip",
@@ -48,27 +48,29 @@
       "seconds": 35,
       "aids": {"NVF_PLAY_TEST_LOOK": "22:0:-5,28:90:-8"},
       "shots": ["26:enter.png"],
-      "checks": ["exit_ok", "no_errors", "no_panic", "shot:enter.png"]
+      "checks": ["exit_ok", "no_errors", "no_panic", "not_blank:enter.png"]
     },
     {
       "id": "l3-megaton",
       "layer": "L3",
       "description": "Capital Wasteland: Megaton town (TTW content).",
+      "requires_plugins": ["Fallout3.esm"],
       "args": ["--play", "--world", "Wasteland", "--cell", "MegatonTown"],
       "seconds": 40,
       "aids": {"NVF_PLAY_TEST_LOOK": "22:0:-5,28:180:-8"},
       "shots": ["26:enter.png"],
-      "checks": ["exit_ok", "no_errors", "no_panic", "shot:enter.png"]
+      "checks": ["exit_ok", "no_errors", "no_panic", "not_blank:enter.png"]
     },
     {
       "id": "l3-vault101",
       "layer": "L3",
       "description": "Capital Wasteland: Vault 101 exterior (TTW start area).",
+      "requires_plugins": ["Fallout3.esm"],
       "args": ["--play", "--world", "Wasteland", "--cell", "Vault101Exterior"],
       "seconds": 40,
       "aids": {"NVF_PLAY_TEST_LOOK": "22:0:-5,28:0:-8"},
       "shots": ["26:enter.png"],
-      "checks": ["exit_ok", "no_errors", "no_panic", "shot:enter.png"]
+      "checks": ["exit_ok", "no_errors", "no_panic", "not_blank:enter.png"]
     },
     {
       "id": "l3-sharecropper",
@@ -78,7 +80,7 @@
       "seconds": 35,
       "aids": {"NVF_PLAY_TEST_LOOK": "22:0:-5,28:270:-8"},
       "shots": ["26:enter.png"],
-      "checks": ["exit_ok", "no_errors", "no_panic", "shot:enter.png"]
+      "checks": ["exit_ok", "no_errors", "no_panic", "not_blank:enter.png"]
     }
   ]
 }

@@ -11,7 +11,7 @@
         "NVF_PLAY_TEST_LOOK": "26:0:-25,32:150:-10"
       },
       "shots": ["30:mentats.png"],
-      "checks": ["exit_ok", "no_errors", "no_panic", "shot:mentats.png"]
+      "checks": ["exit_ok", "no_errors", "no_panic", "not_blank:mentats.png"]
     },
     {
       "id": "l2-testmentats-golden",
@@ -27,7 +27,8 @@
       "checks": [
         "exit_ok",
         "no_errors",
-        "shot:mentats.png",
+        "no_panic",
+        "not_blank:mentats.png",
         "golden:mentats.png=ment.png;rmse=0.02"
       ]
     }

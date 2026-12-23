@@ -6,3 +6,4 @@ nvts.json
 view/
 golden/*
 !golden/.gitkeep
+my-mods/

@@ -1,134 +1,193 @@
 """Shrink a failing full stack to a smaller failing set of mods.
 
-The proven workflow on this pack is a controlled A/B view: rebuild a view from a
-subset and rerun the same case. This module automates delta-debugging (ddmin)
-over the enabled mod list. A subset counts as failing only when the run fails
-the same checks as the original, so removing a mod that merely prevents the
-game from starting is not mistaken for a smaller reproducer.
+A controlled A/B view: rebuild a view from a subset and rerun the same case.
+This module automates delta-debugging (ddmin) over the enabled mod list. A
+subset counts as failing only when the run fails the same checks as the
+original AND shows the same symptom (exit code, panic or at least one of the
+same errors), so removing a mod that merely breaks the game in another way is
+not mistaken for a smaller reproducer.
 """
 from __future__ import annotations
 
 import json
 import os
+import re
+import time
 
+from . import checks
 from .config import Config
-from .engine import run_case
-from .view import build_view, enabled_mods
+from .engine import CheckResult, RunResult, run_case
+from .lock import run_lock
+from .view import ViewError, build_view, enabled_mods
 
 
-def _failing_names(result) -> list[str]:
-    return sorted(c.name for c in result.failed())
+def _normal(line: str) -> str:
+    """A log line without what differs from run to run: time, numbers, ids, paths."""
+    line = re.sub(r"^\S+Z?\s+(?=(?:ERROR|WARN)\b)", "", line.strip())
+    line = re.sub(r"(?:[A-Za-z]:)?[\\/][^\s\"']*[\\/]", "", line)
+    line = re.sub(r"\b0x[0-9A-Fa-f]+\b|\b[0-9A-Fa-f]{8}\b", "#", line)
+    return re.sub(r"\d+(?:\.\d+)?", "#", line)
 
 
-def _run_subset(cfg: Config, case: dict, mods: list[str], dest: str, tag: str):
-    build_view(cfg, dest=dest, mods=mods)
-    return run_case(
-        cfg,
-        case,
-        view_dir=dest,
-        tag=tag,
-        quiet=True,
-        extra_env={"NVTS_SUBSET": "1"},
-    )
+def signature(result: RunResult) -> dict:
+    """How a run failed, in terms that can be compared between runs."""
+    log = checks._read(result.engine_log)
+    errors = [l for l in log.splitlines() if (m := checks.LEVEL_RE.match(l)) and m.group(1) == "ERROR"]
+    panic = checks.PANIC_RE.search(log) or checks.PANIC_RE.search(checks._read(result.stdout))
+    return {
+        "checks": sorted(c.name for c in result.failed()),
+        "exit": "timeout" if result.timed_out else result.exit_code,
+        "errors": sorted({_normal(l) for l in errors}),
+        "panic": _normal(panic.string[panic.start() :].splitlines()[0]) if panic else None,
+    }
+
+
+def same_failure(want: dict, got: dict) -> bool:
+    if any(want[k] != got[k] for k in ("checks", "exit", "panic")):
+        return False
+    return not want["errors"] or bool(set(want["errors"]) & set(got["errors"]))
 
 
 def _split(items: list[str], parts: int) -> list[list[str]]:
-    size = max(1, (len(items) + parts - 1) // parts)
-    return [items[i : i + size] for i in range(0, len(items), size)]
+    """``items`` in ``parts`` pieces whose sizes differ by at most one."""
+    size, extra = divmod(len(items), parts)
+    out, at = [], 0
+    for i in range(parts):
+        end = at + size + (i < extra)
+        out.append(items[at:end])
+        at = end
+    return [chunk for chunk in out if chunk]
+
+
+class _Budget(Exception):
+    pass
 
 
 def bisect(
     cfg: Config,
     case: dict,
-    baseline=None,
+    baseline: RunResult | None = None,
     max_runs: int | None = None,
     keep: list[str] | None = None,
     progress=None,
 ) -> dict:
-    """Return the smallest subset this search found, plus every step it took."""
-    dest = cfg.view_dir + "-bisect"
-    max_runs = max_runs or cfg.bisect_max_runs
-    pool = enabled_mods(cfg.profile_dir)
-    pinned = [m for m in (keep or []) if m in pool]
-    movable = [m for m in pool if m not in pinned]
+    """Return the smallest subset this search found, plus every step it took.
 
+    ``baseline`` is a run of the case that already failed with every mod on;
+    without one it is run first. ``max_runs`` counts every engine run here.
+    """
+    if case.get("world", "view") != "view":
+        raise ViewError(f"case {case.get('id')} runs without mods, so there are none to bisect")
+    dest = cfg.view_dir + "-bisect"
+    limit = max_runs or cfg.bisect_max_runs
+    pool = enabled_mods(cfg.profile_dir)
+    unknown = [m for m in keep or [] if m not in pool]
+    if unknown:
+        raise ViewError(f"--keep names mods that are not enabled: {', '.join(unknown)}")
+    pinned = [m for m in pool if m in set(keep or [])]
+    # Every session has its own run folders: a reused one would let an old
+    # log or screenshot decide the verdict.
+    session = f"{time.strftime('%Y%m%d-%H%M%S')}-bisect-{case.get('id')}"
     runs = 0
     steps: list[dict] = []
 
-    if baseline is None or baseline.status == "pass":
-        baseline = _run_subset(cfg, case, pool, dest, "bisect-baseline")
-        runs += 1
-    wanted = _failing_names(baseline)
-    if baseline.status != "fail":
-        return {
-            "schema": "nvts.bisect/1",
-            "status": "not-failing",
-            "baseline": baseline.describe(),
-            "runs": runs,
-            "steps": steps,
-        }
-    steps.append({"kind": "baseline", "mods": len(pool), "failing": wanted, "run": baseline.run_dir})
-
-    def fails(mods: list[str], label: str) -> bool:
+    def run(mods: list[str] | None, label: str) -> RunResult:
         nonlocal runs
+        if runs >= limit:
+            raise _Budget
         runs += 1
         if progress:
-            progress(f"    bisect {label}: {len(mods)} mods ({runs}/{max_runs})")
-        r = _run_subset(cfg, case, mods, dest, f"bisect-{runs:02d}")
-        names = _failing_names(r)
-        same = r.status == "fail" and names == wanted
-        steps.append(
-            {
-                "kind": label,
-                "mods": len(mods),
-                "status": r.status,
-                "failing": names,
-                "same": same,
-                "run": r.run_dir,
-            }
-        )
-        return same
+            progress(f"    bisect {label}: {len(pool if mods is None else mods)} mods ({runs}/{limit})")
+        with run_lock(cfg):
+            view = build_view(cfg, dest=dest, mods=pool if mods is None else mods)
+        return run_case(cfg, case, view_dir=view.path, tag=f"{session}-{runs:02d}", quiet=True)
 
-    current = list(movable)
-    parts = 2
-    while len(current) >= 2 and runs < max_runs:
-        chunks = _split(current, parts)
-        reduced = False
-        for i in range(len(chunks)):
-            candidate = [m for j, chunk in enumerate(chunks) if j != i for m in chunk]
-            if not candidate:
-                continue
-            if fails(pinned + candidate, f"remove chunk {i + 1}/{len(chunks)}"):
-                current = candidate
-                parts = max(parts - 1, 2)
-                reduced = True
-                break
-            if runs >= max_runs:
-                break
-        if not reduced:
-            if parts >= len(current):
-                break
-            parts = min(len(current), parts * 2)
-
-    minimal = pinned + current
-    status = "found" if len(minimal) < len(pool) else "no-reduction"
-    return {
-        "schema": "nvts.bisect/1",
-        "status": status,
+    if baseline is None:
+        baseline = run(None, "baseline")
+    want = signature(baseline)
+    report = {
+        "schema": "nvts.bisect/2",
         "case": case.get("id"),
-        "runs": runs,
         "baseline": baseline.describe(),
-        "failing": wanted,
+        "failing": want["checks"],
+        "signature": want,
         "mods_total": len(pool),
+    }
+    if baseline.status != "fail":
+        return {**report, "status": "not-failing", "runs": runs, "steps": steps}
+    steps.append({"kind": "baseline", "mods": len(pool), "failing": want["checks"], "run": baseline.run_dir})
+
+    tried: dict[tuple[str, ...], bool] = {}
+
+    def fails(mods: list[str], label: str) -> bool:
+        chosen = [m for m in pool if m in set(mods) or m in set(pinned)]
+        key = tuple(chosen)
+        if key not in tried:
+            result = run(chosen, label)
+            got = signature(result)
+            tried[key] = result.status == "fail" and same_failure(want, got)
+            steps.append({
+                "kind": label, "mods": len(chosen), "status": result.status, "failing": got["checks"],
+                "same": tried[key], "signature": got, "run": result.run_dir,
+            })
+        return tried[key]
+
+    current = [m for m in pool if m not in set(pinned)]
+    finished = False
+    try:
+        parts = 2
+        while len(current) >= 2:
+            chunks = _split(current, parts)
+            # A failing chunk shrinks the list fastest; else leave one out.
+            tests = [(c, f"only chunk {i}/{len(chunks)}", 2) for i, c in enumerate(chunks, 1)]
+            if len(chunks) > 2:
+                tests += [
+                    ([m for m in current if m not in set(c)], f"without chunk {i}/{len(chunks)}", max(parts - 1, 2))
+                    for i, c in enumerate(chunks, 1)
+                ]
+            for mods, label, next_parts in tests:
+                if fails(mods, label):
+                    current, parts = mods, next_parts
+                    break
+            else:
+                if parts >= len(current):
+                    break
+                parts = min(len(current), parts * 2)
+        if len(current) == 1 and fails([], "no movable mods"):
+            current = []
+        finished = True
+    except _Budget:
+        pass
+
+    minimal = [m for m in pool if m in set(current) or m in set(pinned)]
+    return {
+        **report,
+        "status": "found" if len(minimal) < len(pool) else "no-reduction",
+        # False: the run limit ended the search, so fewer mods may be enough.
+        "finished": finished,
+        "runs": runs,
         "mods_minimal": len(minimal),
         "minimal_mods": minimal,
-        "removed_mods": [m for m in pool if m not in minimal],
+        "removed_mods": [m for m in pool if m not in set(minimal)],
         "steps": steps,
         "caveat": (
-            "A subset is a candidate reproducer, not a root cause: the run must fail the "
-            "same checks. Verify by rerunning the case against the subset view."
+            "A subset is a candidate reproducer, not a root cause. Plugins whose master is not in "
+            "the subset are left out of it. Verify by rerunning the case with only these mods."
         ),
     }
+
+
+def load_result(run_dir: str) -> RunResult:
+    """The RunResult an earlier run saved in its folder."""
+    path = os.path.join(run_dir, "result.json") if os.path.isdir(run_dir) else run_dir
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            data = json.load(fh)
+        data.pop("flaky", None)
+        data["checks"] = [CheckResult(**c) for c in data["checks"]]
+        return RunResult(**data)
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise ViewError(f"{path} is not the result of a run: {exc}") from exc
 
 
 def write(path: str, payload: dict) -> str:

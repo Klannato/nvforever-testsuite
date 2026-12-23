@@ -10,6 +10,11 @@ from __future__ import annotations
 import csv
 import math
 import os
+from bisect import bisect_left
+
+class RecordingError(ValueError):
+    """A recording that cannot be used; printed without a traceback."""
+
 
 WAYPOINT_INTERVAL_S = 10.0
 WAYPOINT_COVERAGE_S = 0.25
@@ -19,11 +24,11 @@ def read_trace(path: str) -> tuple[list[dict], list[str]]:
     with open(path, "r", encoding="utf-8", errors="replace") as fh:
         first = fh.readline().strip()
         if not first:
-            raise ValueError(f"{path}: empty motion trace")
+            raise RecordingError(f"{path}: empty motion trace")
         header = [h.strip().lower() for h in first.split(",")]
         need = {"t", "heading", "pitch"}
         if not need.issubset(header):
-            raise ValueError(
+            raise RecordingError(
                 f"{path}: unexpected motion-trace header ({first[:200]}); "
                 f"need {sorted(need)}"
             )
@@ -49,19 +54,36 @@ def pose_from_row(row: dict) -> dict:
     return out
 
 
+def _time(row: dict) -> float | None:
+    try:
+        return float(row["t"])
+    except (TypeError, ValueError, KeyError):
+        return None
+
+
 def nearest_pose(rows: list[dict], t_target: float) -> dict | None:
     """Pose of the trace row nearest ``t_target`` (no coverage limit)."""
-    best = None
-    best_dt = None
-    for row in rows:
-        try:
-            t = float(row["t"])
-        except (TypeError, ValueError):
-            continue
-        dt = abs(t - t_target)
-        if best_dt is None or dt < best_dt:
-            best, best_dt = row, dt
-    return pose_from_row(best) if best is not None else None
+    return Poses(rows).nearest(t_target)
+
+
+class Poses:
+    """A trace indexed by time, for many lookups in a long recording."""
+
+    def __init__(self, rows: list[dict]):
+        timed = sorted(((t, i) for i, r in enumerate(rows) if (t := _time(r)) is not None))
+        self.times = [t for t, _i in timed]
+        self.rows = [rows[i] for _t, i in timed]
+
+    @property
+    def end(self) -> float | None:
+        return self.times[-1] if self.times else None
+
+    def nearest(self, t_target: float) -> dict | None:
+        at = bisect_left(self.times, t_target)
+        near = [i for i in (at - 1, at) if 0 <= i < len(self.times)]
+        if not near:
+            return None
+        return pose_from_row(self.rows[min(near, key=lambda i: abs(self.times[i] - t_target))])
 
 
 def nearest_pose_at(path: str, t_target: float) -> dict | None:
@@ -83,21 +105,14 @@ def sample_waypoints(
     requested time. Each entry is flat so it is easy to read in recording.json:
     ``{"t": 10.0, "trace_t": 10.01, "heading_deg": ..., "x": ..., ...}``.
     """
-    if not rows or interval <= 0:
+    poses = Poses(rows)
+    if poses.end is None or interval <= 0:
         return []
-    times: list[float] = []
-    for row in rows:
-        try:
-            times.append(float(row["t"]))
-        except (TypeError, ValueError):
-            pass
-    if not times:
-        return []
-    end = max(times)
+    end = poses.end
     out: list[dict] = []
     target = interval
     while target <= end + 1e-6:
-        pose = nearest_pose(rows, target)
+        pose = poses.nearest(target)
         if pose and abs(pose["t"] - target) <= coverage:
             entry = {"t": round(target, 3), "trace_t": round(pose["t"], 3)}
             for key in ("heading_deg", "pitch_deg", "x", "y", "z"):
@@ -109,13 +124,7 @@ def sample_waypoints(
 
 
 def rows_end_s(rows: list[dict]) -> float | None:
-    times: list[float] = []
-    for row in rows:
-        try:
-            times.append(float(row["t"]))
-        except (TypeError, ValueError, KeyError):
-            pass
-    return max(times) if times else None
+    return Poses(rows).end
 
 
 def trace_end_s(path: str) -> float | None:

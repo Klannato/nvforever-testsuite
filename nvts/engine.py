@@ -1,25 +1,32 @@
 """Launching the engine: isolated homes, test aids, logs and results."""
 from __future__ import annotations
 
-import contextlib
-import fcntl
+import functools
 import json
 import os
-import re
 import shutil
+import signal
 import subprocess
 import time
-from dataclasses import dataclass, field
-from dataclasses import asdict
+import tomllib
+from dataclasses import asdict, dataclass, field
 
+from . import cases as cases_mod
 from . import checks
 from .config import Config
-from .view import ensure_view
+from .lock import EngineBusy, run_lock
+from .storage import remove_tree
+from .view import MO2_HEADER, ensure_view
+
+__all__ = ["CheckResult", "EngineBusy", "RunResult", "run_case", "run_lock"]
 
 SHOTS_DIR = "shots"
+# One variable of the environment: Linux refuses more than 128 KiB, Windows
+# more than 32,767 characters.
+MAX_ENV_CHARS = 32_000 if os.name == "nt" else 120_000
 
 
-class EngineBusy(RuntimeError):
+class CodeModError(RuntimeError):
     pass
 
 
@@ -48,19 +55,38 @@ class RunResult:
     shots: dict[str, str] = field(default_factory=dict)
     checks: list[CheckResult] = field(default_factory=list)
     meta: dict = field(default_factory=dict)
-    status: str = "error"
+    status: str = "error"  # pass, fail, skip or error (the engine never ran)
     error: str | None = None
+    # Earlier failed attempts of the same case, oldest first.
+    failed_attempts: list[str] = field(default_factory=list)
+
+    @property
+    def flaky(self) -> bool:
+        return self.status == "pass" and bool(self.failed_attempts)
 
     def to_dict(self) -> dict:
         d = asdict(self)
-        d["checks"] = [c.to_dict() if isinstance(c, CheckResult) else c for c in self.checks]
+        d["flaky"] = self.flaky
         return d
 
     def failed(self) -> list[CheckResult]:
         return [c for c in self.checks if c.ok is False]
 
+    def skipped(self) -> list[CheckResult]:
+        return [c for c in self.checks if c.ok is None]
+
+    def finish(self) -> None:
+        """Set the status from the checks and write result.json."""
+        if self.status != "skip":
+            self.status = "error" if self.error else ("fail" if self.failed() else "pass")
+        self.save()
+
+    def save(self) -> None:
+        with open(os.path.join(self.run_dir, "result.json"), "w", encoding="utf-8") as fh:
+            json.dump(self.to_dict(), fh, indent=2)
+
     def describe(self) -> str:
-        bits = [f"{self.case_id}: {self.status}"]
+        bits = [f"{self.case_id}: {'pass (flaky)' if self.flaky else self.status}"]
         if self.exit_code is not None:
             bits.append(f"exit={self.exit_code}")
         if self.timed_out:
@@ -73,111 +99,116 @@ class RunResult:
         return " | ".join(bits)
 
 
-@contextlib.contextmanager
-def run_lock(cfg: Config, timeout: int = 3600):
-    """One engine process at a time (runs are CPU/VRAM heavy)."""
-    os.makedirs(cfg.artifacts_dir, exist_ok=True)
-    path = os.path.join(cfg.artifacts_dir, "run.lock")
-    fh = open(path, "a+")
-    deadline = time.time() + timeout
+# --- the throwaway home ----------------------------------------------------
+
+
+def _read_text(path: str) -> str:
     try:
-        while True:
-            try:
-                fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                break
-            except BlockingIOError:
-                if time.time() > deadline:
-                    raise EngineBusy(f"another engine run holds {path}")
-                time.sleep(2)
-        fh.seek(0)
-        fh.truncate()
-        fh.write(f"{os.getpid()} {time.strftime('%Y-%m-%dT%H:%M:%S')}\n")
-        fh.flush()
-        yield
-    finally:
-        try:
-            fcntl.flock(fh, fcntl.LOCK_UN)
-        finally:
-            fh.close()
-
-
-def _read_codemods_ini(path: str) -> tuple[list[str], dict[str, str]]:
-    enabled: list[str] = []
-    perms: dict[str, str] = {}
-    section = ""
-    if not os.path.isfile(path):
-        return enabled, perms
-    for raw in open(path, "r", encoding="utf-8", errors="replace"):
-        line = raw.strip()
-        if not line or line.startswith(("#", ";")):
-            continue
-        if line.startswith("[") and line.endswith("]"):
-            section = line.strip("[]").strip().lower()
-            continue
-        if "=" not in line:
-            continue
-        key, value = (s.strip() for s in line.split("=", 1))
-        if section == "codemods" and value.lower() in ("1", "true", "yes", "on"):
-            enabled.append(key)
-        elif section == "codemodpermissions":
-            perms[key] = value
-    return enabled, perms
-
-
-def _toml_permissions(folder: str) -> str:
-    """The permission set the code mod declares; the engine approves only exactly these."""
-    path = os.path.join(folder, "codemod.toml")
-    if not os.path.isfile(path):
+        with open(path, "r", encoding="utf-8-sig", errors="replace") as fh:
+            return fh.read()
+    except OSError:
         return ""
-    try:
-        import tomllib
 
+
+def ini_section(text: str, section: str) -> dict[str, str]:
+    """The keys of one ``[section]``; the last value wins, as the engine reads it."""
+    out: dict[str, str] = {}
+    inside = False
+    for raw in text.splitlines():
+        line = raw.strip()
+        if line.startswith("["):
+            inside = line == f"[{section}]"
+        elif inside and "=" in line and not line.startswith(("#", ";")):
+            key, _, value = line.partition("=")
+            out[key.strip()] = value.strip()
+    return out
+
+
+def ini_set(text: str, section: str, key: str, value: str) -> str:
+    """``text`` with one key set; every other line stays as it is."""
+    lines = text.splitlines()
+    heads = [i for i, l in enumerate(lines) if l.strip() == f"[{section}]"]
+    if not heads:
+        return "\n".join([*lines, *([""] if lines else []), f"[{section}]", f"{key}={value}"]) + "\n"
+    start = heads[-1] + 1
+    end = next((i for i in range(start, len(lines)) if lines[i].strip().startswith("[")), len(lines))
+    for i in range(end - 1, start - 1, -1):
+        if "=" in lines[i] and lines[i].partition("=")[0].strip() == key:
+            lines[i] = f"{key}={value}"
+            break
+    else:
+        while end > start and not lines[end - 1].strip():
+            end -= 1
+        lines.insert(end, f"{key}={value}")
+    return "\n".join(lines) + "\n"
+
+
+def read_codemod(folder: str) -> tuple[str, str]:
+    """(id, permission list to approve) of the code mod in ``folder``."""
+    path = os.path.join(folder, "codemod.toml")
+    try:
         with open(path, "rb") as fh:
             data = tomllib.load(fh)
-        declared = data.get("permissions") or []
-        # The engine approves a code mod only when the granted list is exactly
-        # the declared set in alphabetical order; any other order is rejected.
-        return ", ".join(sorted(str(p) for p in declared))
-    except (OSError, ValueError):
-        return ""
+    except OSError as exc:
+        raise CodeModError(f"no code mod at {folder}: {exc.strerror or exc}") from exc
+    except tomllib.TOMLDecodeError as exc:
+        raise CodeModError(f"{path}: {exc}") from exc
+    mod_id = data.get("id")
+    if not isinstance(mod_id, str) or not mod_id:
+        raise CodeModError(f"{path}: no id")
+    # The engine approves a code mod only when the granted list is exactly
+    # the declared set in alphabetical order; any other order is rejected.
+    return mod_id, ", ".join(sorted({str(p) for p in data.get("permissions") or []}))
 
 
-def prepare_home(cfg: Config, home: str, recorder: bool = False) -> dict:
+def prepare_home(
+    cfg: Config,
+    home: str,
+    recorder: bool = False,
+    codemods: list[str] | None = None,
+    live_codemods: bool = True,
+) -> dict:
     """A throwaway NVForever home seeded from the live one.
 
     The live profile, its codemods.ini and its saves are never written; the
-    engine gets its own settings, codemods, saves and logs.
+    engine gets its own settings, codemods, saves and logs. ``codemods`` are
+    folders to add, switched on and approved. ``live_codemods=False`` leaves the
+    player's own code mods out (the ``engine`` world).
     """
-    os.makedirs(os.path.join(home, "saves"), exist_ok=True)
-    os.makedirs(os.path.join(home, "logs"), exist_ok=True)
+    for name in ("saves", "logs", "codemods"):
+        os.makedirs(os.path.join(home, name), exist_ok=True)
+    live = cfg.live_nvforever_home
+    if os.path.isfile(os.path.join(live, "NVForever.ini")):
+        shutil.copyfile(os.path.join(live, "NVForever.ini"), os.path.join(home, "NVForever.ini"))
 
-    live_ini = os.path.join(cfg.live_nvforever_home, "NVForever.ini")
-    if os.path.isfile(live_ini):
-        shutil.copy2(live_ini, os.path.join(home, "NVForever.ini"))
-
-    live_cm = os.path.join(cfg.live_nvforever_home, "codemods")
     dest_cm = os.path.join(home, "codemods")
-    if os.path.isdir(live_cm) and not os.path.isdir(dest_cm):
-        shutil.copytree(live_cm, dest_cm)
+    # Copied as text: besides the switches and approvals, codemods.ini holds
+    # every mod's own settings under [<mod id>].
+    ini = ""
+    if live_codemods:
+        ini = _read_text(os.path.join(live, "codemods.ini"))
+        if os.path.isdir(os.path.join(live, "codemods")):
+            shutil.copytree(os.path.join(live, "codemods"), dest_cm, dirs_exist_ok=True)
 
-    enabled, perms = _read_codemods_ini(os.path.join(cfg.live_nvforever_home, "codemods.ini"))
+    add = [(folder, None) for folder in codemods or []]
     if recorder:
-        if not os.path.isdir(cfg.recorder_dir):
-            raise FileNotFoundError(f"recorder codemod missing at {cfg.recorder_dir}")
-        target = os.path.join(dest_cm, cfg.recorder_id)
+        add.append((cfg.recorder_dir, cfg.recorder_permissions or None))
+    for folder, permissions in add:
+        mod_id, declared = read_codemod(folder)
+        target = os.path.join(dest_cm, mod_id)
         if os.path.isdir(target):
-            shutil.rmtree(target)
-        shutil.copytree(cfg.recorder_dir, target)
-        if cfg.recorder_id not in enabled:
-            enabled.append(cfg.recorder_id)
-        perms[cfg.recorder_id] = cfg.recorder_permissions or _toml_permissions(cfg.recorder_dir)
+            remove_tree(target)
+        shutil.copytree(folder, target)
+        ini = ini_set(ini, "CodeMods", mod_id, "1")
+        ini = ini_set(ini, "CodeModPermissions", mod_id, permissions or declared)
+    if recorder:
+        ini = ini_set(ini, cfg.recorder_id, "mark_key", cfg.mark_key)
+        ini = ini_set(ini, cfg.recorder_id, "stop_key", cfg.stop_key)
 
-    os.makedirs(dest_cm, exist_ok=True)
-    lines = ["[CodeMods]"] + [f"{name}=1" for name in enabled]
-    lines += ["", "[CodeModPermissions]"] + [f"{k}={v}" for k, v in perms.items()]
     with open(os.path.join(home, "codemods.ini"), "w", encoding="utf-8") as fh:
-        fh.write("\n".join(lines) + "\n")
-    return {"codemods_enabled": enabled, "codemods_permissions": perms}
+        fh.write(ini)
+    enabled = [k for k, v in ini_section(ini, "CodeMods").items() if v == "1"]
+    return {"codemods_enabled": enabled, "codemods_permissions": ini_section(ini, "CodeModPermissions")}
 
 
 def resolve_save(cfg: Config, value: str) -> str:
@@ -190,169 +221,238 @@ def resolve_save(cfg: Config, value: str) -> str:
     raise FileNotFoundError(f"no save named {value!r} in {cfg.live_saves_dir}")
 
 
-def _new_logs(home: str, before: set[str]) -> list[str]:
-    logs = os.path.join(home, "logs")
-    if not os.path.isdir(logs):
-        return []
-    now = [os.path.join(logs, f) for f in os.listdir(logs) if f.endswith(".log")]
-    fresh = [p for p in now if p not in before]
-    pool = fresh or now
-    return sorted(pool, key=lambda p: os.path.getmtime(p))
+# --- the engine process ----------------------------------------------------
 
 
-def _engine_version(cfg: Config) -> str:
+def base_env(cfg: Config, home: str) -> dict[str, str]:
+    """This process's environment for the engine, without test aids left in the shell."""
+    env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("NVF_", "NVFOREVER_"))}
+    env.update(cfg.extra_env)
+    env["NVFOREVER_HOME"] = home
+    for name in ("TMPDIR", "TMP", "TEMP"):
+        env[name] = cfg.tmp_dir
+    return env
+
+
+def base_command(cfg: Config, view: str | None, profile: str | None = None) -> list[str]:
+    cmd = [
+        *cfg.launcher, cfg.engine,
+        "--esm-schema", os.path.join(cfg.schema_dir, "fnv"),
+        "--nif-schema", os.path.join(cfg.schema_dir, "nif"),
+        "--data", cfg.data_dir,
+    ]
+    if view:
+        cmd += ["--mo2", view, "--profile", profile or cfg.view_profile_name]
+    return cmd
+
+
+def _stop(proc: subprocess.Popen) -> int | None:
+    """End the engine and anything it started (a launcher such as gamescope has children)."""
+    if proc.poll() is None:
+        try:
+            if os.name == "nt":
+                subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True, timeout=30)
+            else:
+                os.killpg(proc.pid, signal.SIGKILL)
+        except (OSError, subprocess.SubprocessError):
+            pass
+        if proc.poll() is None:
+            proc.kill()
     try:
-        out = subprocess.run([cfg.engine, "--version"], capture_output=True, text=True, timeout=20)
-        return (out.stdout or out.stderr).strip().splitlines()[0] if (out.stdout or out.stderr).strip() else "?"
+        return proc.wait(timeout=30)
+    except subprocess.TimeoutExpired:
+        return None
+
+
+@dataclass
+class Launched:
+    exit_code: int | None = None
+    timed_out: bool = False
+    error: str | None = None
+    duration: float = 0.0
+    log: str | None = None
+
+
+def launch(cfg: Config, cmd: list[str], env: dict[str, str], cwd: str, home: str, timeout: float) -> Launched:
+    """Run the engine under the lock; its output goes to ``<cwd>/stdout.log``.
+
+    EngineBusy is raised when another run keeps the lock. Whatever else ends
+    this function (Ctrl-C included), the engine does not outlive it.
+    """
+    too_long = [k for k, v in env.items() if k.startswith("NVF_") and len(k) + len(v) > MAX_ENV_CHARS]
+    if too_long:
+        return Launched(error=f"{', '.join(too_long)} is longer than one environment variable may be")
+    out = Launched()
+    before = set(_logs(home))
+    with run_lock(cfg), open(os.path.join(cwd, "stdout.log"), "wb") as stdout:
+        start = time.monotonic()
+        try:
+            proc = subprocess.Popen(
+                cmd, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=stdout,
+                stderr=subprocess.STDOUT, start_new_session=os.name != "nt",
+            )
+        except OSError as exc:
+            out.error = f"launch failed: {exc}"
+            return out
+        try:
+            out.exit_code = proc.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            out.timed_out = True
+            out.exit_code = _stop(proc)
+        finally:
+            _stop(proc)
+            out.duration = round(time.monotonic() - start, 1)
+    fresh = [p for p in _logs(home) if p not in before]
+    if fresh:
+        out.log = os.path.join(cwd, "engine.log")
+        shutil.copy2(fresh[-1], out.log)
+    return out
+
+
+def _logs(home: str) -> list[str]:
+    """The engine's run logs, oldest first."""
+    folder = os.path.join(home, "logs")
+    if not os.path.isdir(folder):
+        return []
+    return sorted((e.path for e in os.scandir(folder) if e.name.endswith(".log")), key=os.path.getmtime)
+
+
+def engine_version(cfg: Config) -> str | None:
+    """The first line of ``nvforever --version``; None when it does not run."""
+    try:
+        stamp = os.path.getmtime(cfg.engine)
+    except OSError:
+        return None
+    return _engine_version(tuple(cfg.launcher), cfg.engine, stamp)
+
+
+@functools.lru_cache(maxsize=8)
+def _engine_version(launcher: tuple[str, ...], engine: str, _stamp: float) -> str | None:
+    try:
+        out = subprocess.run([*launcher, engine, "--version"], capture_output=True, text=True, timeout=20)
     except (OSError, subprocess.SubprocessError):
-        return "?"
+        return None
+    text = (out.stdout or out.stderr).strip()
+    return text.splitlines()[0] if out.returncode == 0 and text else None
 
 
-def _materialize_shots(case: dict, run_dir: str) -> tuple[dict[str, str], list[tuple[float, str]]]:
-    shots: dict[str, str] = {}
-    timed: list[tuple[float, str]] = []
-    os.makedirs(os.path.join(run_dir, SHOTS_DIR), exist_ok=True)
-    for item in case.get("shots") or []:
-        if isinstance(item, str):
-            seconds, _, name = item.partition(":")
-            if not name:
-                name = f"shot-{seconds}.png"
-        else:
-            seconds = str(item.get("t"))
-            name = str(item.get("name") or f"shot-{seconds}.png")
-        seconds_f = float(seconds)
-        path = os.path.join(run_dir, SHOTS_DIR, name)
-        shots[name] = path
-        timed.append((seconds_f, path))
-    timed.sort(key=lambda x: x[0])
-    return shots, timed
+# --- one case --------------------------------------------------------------
+
+
+def new_dir(parent: str, name: str) -> str:
+    """A folder that did not exist before, so no run reads another run's logs."""
+    path, n = os.path.join(parent, name), 1
+    while True:
+        try:
+            os.makedirs(path)
+            return path
+        except FileExistsError:
+            n += 1
+            path = os.path.join(parent, f"{name}-{n}")
+
+
+def view_plugins(cfg: Config, view: str, profile: str | None = None) -> set[str]:
+    text = _read_text(os.path.join(view, "profiles", profile or cfg.view_profile_name, "plugins.txt"))
+    return {l.lstrip("+*").lower() for l in text.splitlines() if l and l != MO2_HEADER and l[0] not in "#-"}
 
 
 def run_case(
     cfg: Config,
     case: dict,
     view_dir: str | None = None,
-    extra_aids: dict[str, str] | None = None,
-    extra_env: dict[str, str] | None = None,
     tag: str | None = None,
-    recorder: bool = False,
-    home: str | None = None,
     quiet: bool = False,
+    codemods: list[str] | None = None,
 ) -> RunResult:
-    """Run one case dict (see cases/*.json) and evaluate its checks."""
+    """Run one case dict (see cases/*.json) and evaluate its checks.
+
+    ``view_dir`` is the snapshot view to use; None builds or refreshes the
+    configured one. ``codemods`` are code mod folders to add to the case's own.
+    """
     case_id = str(case.get("id") or "case")
-    layer = str(case.get("layer") or "")
-    run_id = tag or f"{time.strftime('%Y%m%d-%H%M%S')}-{case_id}"
-    run_dir = os.path.join(cfg.artifacts_dir, "runs", run_id)
-    os.makedirs(run_dir, exist_ok=True)
-
-    home = home or os.path.join(run_dir, "home")
-    os.makedirs(home, exist_ok=True)
-    home_meta = prepare_home(cfg, home, recorder=recorder)
-
-    world = case.get("world", "view")
-    view = view_dir or cfg.view_dir
-    if world == "view" and view_dir is None:
-        ensure_view(cfg)
-
-    shots, timed = _materialize_shots(case, run_dir)
-    aids: dict[str, str] = {}
-    aids.update({str(k): str(v).replace("{run_dir}", run_dir) for k, v in (case.get("aids") or {}).items()})
-    if extra_aids:
-        aids.update({str(k): str(v).replace("{run_dir}", run_dir) for k, v in extra_aids.items()})
-    if timed:
-        aids["NVF_PLAY_TEST_SHOTS"] = ",".join(f"{t:g}:{p}" for t, p in timed)
-
-    env = dict(os.environ)
-    env.update(cfg.extra_env)
-    env["NVFOREVER_HOME"] = home
-    env["TMPDIR"] = cfg.tmp_dir
-    env.update({str(k): str(v).replace("{run_dir}", run_dir) for k, v in (case.get("env") or {}).items()})
-    if extra_env:
-        env.update({str(k): str(v) for k, v in extra_env.items()})
-    env.update(aids)
-
-    args = [str(a).replace("{run_dir}", run_dir) for a in (case.get("args") or [])]
-    if "--play" in args and "NVF_PLAY_AIDS_FROM_SCRIPTS" not in env:
-        # The aids clock is the scripts clock, so times line up with the save's
-        # first in-world frame rather than with start-up heavy loading.
-        env["NVF_PLAY_AIDS_FROM_SCRIPTS"] = "1"
-    if case.get("load"):
-        args += ["--load", resolve_save(cfg, str(case["load"]))]
-
-    cmd = [cfg.engine, "--esm-schema", os.path.join(cfg.sdk_schema_dir, "fnv"),
-           "--nif-schema", os.path.join(cfg.sdk_schema_dir, "nif"),
-           "--data", cfg.data_dir]
-    if world == "view":
-        cmd += ["--mo2", view, "--profile", str(case.get("view_profile") or cfg.view_profile_name)]
-    cmd += args
-
-    seconds = case.get("seconds")
-    if seconds is None and timed:
-        seconds = int(max(t for t, _ in timed)) + 10
-    if seconds is not None:
-        cmd += ["--run-seconds", str(int(seconds))]
-    timeout = case.get("run_timeout") or ((int(seconds) if seconds else 60) + cfg.run_timeout_slack)
-
-    stdout_path = os.path.join(run_dir, "stdout.log")
-    before_logs = set(_new_logs(home, set()))
-    started = time.strftime("%Y-%m-%dT%H:%M:%S%z")
-    t0 = time.time()
-    exit_code: int | None = None
-    timed_out = False
-    error: str | None = None
-
-    if not quiet:
-        print(f"  run {case_id}: {' '.join(cmd[-8:])}", flush=True)
-    try:
-        with run_lock(cfg):
-            with open(stdout_path, "wb") as out:
-                proc = subprocess.Popen(cmd, cwd=run_dir, env=env, stdout=out, stderr=subprocess.STDOUT)
-                try:
-                    exit_code = proc.wait(timeout=timeout)
-                except subprocess.TimeoutExpired:
-                    timed_out = True
-                    proc.kill()
-                    exit_code = proc.wait(timeout=30)
-    except EngineBusy as exc:
-        error = str(exc)
-    except OSError as exc:
-        error = f"launch failed: {exc}"
-
-    duration = time.time() - t0
-    fresh = _new_logs(home, before_logs)
-    engine_log = fresh[-1] if fresh else None
-    log_copy = None
-    if engine_log:
-        log_copy = os.path.join(run_dir, "engine.log")
-        shutil.copy2(engine_log, log_copy)
+    run_dir = new_dir(
+        os.path.join(cfg.artifacts_dir, "runs"), tag or f"{time.strftime('%Y%m%d-%H%M%S')}-{case_id}"
+    )
+    home = os.path.join(run_dir, "home")
+    view = None
+    if case.get("world", "view") == "view":
+        view = view_dir or ensure_view(cfg).path
 
     result = RunResult(
         case_id=case_id,
-        layer=layer,
+        layer=str(case.get("layer") or ""),
         run_dir=run_dir,
         home=home,
-        started=started,
-        duration=round(duration, 1),
-        exit_code=exit_code,
-        timed_out=timed_out,
-        engine_log=engine_log,
-        stdout=stdout_path,
-        shots=shots,
-        meta={
-            "cmd": cmd,
-            "world": world,
-            "view": view if world == "view" else None,
-            "aids": aids,
-            "seconds": seconds,
-            "engine_version": _engine_version(cfg),
-            "home": home_meta,
-            "profile_hash": checks.profile_hash_of(cfg),
-        },
-        error=error,
+        started=time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+        duration=0.0,
+        exit_code=None,
+        timed_out=False,
+        engine_log=None,
+        stdout=os.path.join(run_dir, "stdout.log"),
+        meta={"view": view, "engine_version": engine_version(cfg), "profile_hash": checks.profile_hash_of(cfg)},
     )
-    checks.evaluate(cfg, case, result)
-    result.status = "error" if error else ("fail" if result.failed() else "pass")
-    with open(os.path.join(run_dir, "result.json"), "w", encoding="utf-8") as fh:
-        json.dump(result.to_dict(), fh, indent=2)
+    need = case.get("requires_plugins") or []
+    if need:
+        have = view_plugins(cfg, view, case.get("view_profile")) if view else set()
+        absent = [p for p in need if p.lower() not in have]
+        if absent:
+            result.status = "skip"
+            result.meta["skip_reason"] = f"needs {', '.join(absent)}, which this mod list does not have"
+            result.save()
+            return result
+
+    folders = [cases_mod.expand(cfg, f, run_dir) for f in case.get("codemods") or []] + list(codemods or [])
+    try:
+        # The player's own code mods belong to their stack, not to the bare engine.
+        result.meta["home"] = prepare_home(cfg, home, codemods=folders, live_codemods=bool(view))
+    except CodeModError as exc:
+        result.error = str(exc)
+        result.finish()
+        return result
+
+    def text(value) -> str:
+        return cases_mod.expand(cfg, value, run_dir)
+
+    timed = sorted((cases_mod.shot_entry(s) for s in case.get("shots") or []), key=lambda s: s[0])
+    result.shots = {name: os.path.join(run_dir, SHOTS_DIR, name) for _t, name in timed}
+    os.makedirs(os.path.join(run_dir, SHOTS_DIR), exist_ok=True)
+
+    aids = {k: text(v) for k, v in (case.get("aids") or {}).items()}
+    if timed:
+        aids["NVF_PLAY_TEST_SHOTS"] = ",".join(f"{t:g}:{result.shots[name]}" for t, name in timed)
+    if case.get("console"):
+        aids["NVF_PLAY_TEST_CONSOLE"] = text(cases_mod.console_aid(case["console"]))
+    if any(str(c).startswith("not_blank:") for c in case.get("checks") or []):
+        aids.setdefault("NVF_PLAY_TEST_SHOT_FLATNESS", "1")
+
+    args = [text(a) for a in case.get("args") or []]
+    env = base_env(cfg, home)
+    env.update({k: text(v) for k, v in (case.get("env") or {}).items()})
+    env.update(aids)
+    if "--play" in args:
+        # The aids clock is the scripts clock, so times line up with the save's
+        # first in-world frame rather than with start-up heavy loading.
+        env.setdefault("NVF_PLAY_AIDS_FROM_SCRIPTS", "1")
+
+    cmd = base_command(cfg, view, case.get("view_profile")) + args
+    if case.get("load"):
+        cmd += ["--load", resolve_save(cfg, text(case["load"]))]
+    if not view and not folders and "--version" not in args:
+        cmd.append("--no-codemods")
+    seconds = case.get("seconds")
+    if seconds is None and timed:
+        seconds = int(timed[-1][0]) + 10
+    if seconds is not None:
+        cmd += ["--run-seconds", f"{seconds:g}"]
+    timeout = case.get("run_timeout") or (seconds or 60) + cfg.run_timeout_slack
+    result.meta.update(cmd=cmd, aids=aids, seconds=seconds, timeout=timeout)
+
+    if not quiet:
+        print(f"  run {case_id}: {' '.join(args) or '(main menu)'}", flush=True)
+    ran = launch(cfg, cmd, env, run_dir, home, timeout)
+    result.exit_code, result.timed_out, result.error = ran.exit_code, ran.timed_out, ran.error
+    result.duration, result.engine_log = ran.duration, ran.log
+    if not ran.error:
+        checks.evaluate(cfg, case, result)
+    result.finish()
     return result

@@ -1,7 +1,7 @@
 """Record a human play session: checkpoint save + engine pose trace + marks.
 
-The recorder code mod (assets/nvf-recorder) binds F10 to a MARK line and logs
-registered key presses, move-axis changes and player movement ticks. The engine
+The recorder code mod (assets/nvf-recorder) binds mark_key (F10) to a MARK line
+and logs registered key presses, move-axis changes and player movement ticks. The engine
 also writes a per-frame pose CSV (NVF_PLAY_TEST_MOTION_TRACE) and periodic
 screenshots/digests. Everything lands in one recording folder.
 """
@@ -12,12 +12,12 @@ import json
 import os
 import re
 import shutil
-import subprocess
 import time
 
+from . import checks
 from .config import Config
-from .engine import EngineBusy, _engine_version, _new_logs, prepare_home, resolve_save, run_lock
-from .trace import read_trace, sample_waypoints
+from .engine import base_command, base_env, engine_version, launch, new_dir, prepare_home, resolve_save
+from .trace import RecordingError, read_trace, sample_waypoints
 from .view import ensure_view
 
 # Log prefix: 2026-12-23T00:29:42.803920Z  INFO target: message
@@ -29,6 +29,29 @@ AXIS_RE = re.compile(
     r"\[REC\] axis t=([0-9.]+) move=(-?[0-9.]+),(-?[0-9.]+) look=(-?[0-9.]+),(-?[0-9.]+)"
 )
 READY = "[REC] recorder probe initialized"
+
+# The names input.register_action understands (parse_dynamic_bind in NVForever
+# 0.10.1), lower case, without spaces, '-' and '_'. register_action answers
+# before the engine has read the name, so a name it does not know looks
+# accepted and then never fires; the self-test checks the recorder against this.
+ENGINE_BINDS = (
+    {c for c in "abcdefghijklmnopqrstuvwxyz0123456789"}
+    | {f"key{c}" for c in "abcdefghijklmnopqrstuvwxyz"}
+    | {f"digit{n}" for n in range(10)}
+    | {f"f{n}" for n in range(1, 13)}
+    | {"space", "tab", "enter", "return", "shiftleft", "lshift", "leftshift", "shiftright", "rshift", "rightshift"}
+    | {"controlleft", "lctrl", "leftcontrol", "ctrl", "controlright", "rctrl", "rightcontrol"}
+    | {"altleft", "lalt", "leftalt", "alt", "altright", "ralt", "rightalt"}
+    | {"mouseleft", "lmb", "mouse0", "mouseright", "rmb", "mouse1", "mousemiddle", "mmb", "mouse2"}
+    | {"mouseback", "mouse3", "mouseforward", "mouse4"}
+)
+# Understood by engines newer than 0.10.1 only.
+NEWER_ENGINE_BINDS = {"arrowup", "arrowdown", "arrowleft", "arrowright", "pageup", "pagedown"}
+
+
+def bind_works(name: str) -> bool:
+    """Whether NVForever 0.10.1 really binds this key name."""
+    return re.sub(r"[-_ ]", "", name.strip().lower()) in ENGINE_BINDS
 
 
 def slug(text: str) -> str:
@@ -141,75 +164,43 @@ def record(
     seconds: int = 900,
     notes: str = "",
     interval: int = 10,
-    no_view: bool = False,
+    no_mods: bool = False,
 ) -> dict:
-    view = None if no_view else ensure_view(cfg).path
-    rec_dir = os.path.join(cfg.artifacts_dir, "recordings", f"{time.strftime('%Y%m%d-%H%M%S')}-{slug(name)}")
+    checkpoint_src = resolve_save(cfg, save)
+    for key in (cfg.mark_key, cfg.stop_key):
+        if not bind_works(key):
+            raise RecordingError(f"the engine cannot bind {key!r}; set mark_key/stop_key to a name such as F10 or KeyM")
+    view = None if no_mods else ensure_view(cfg).path
+    rec_dir = new_dir(
+        os.path.join(cfg.artifacts_dir, "recordings"), f"{time.strftime('%Y%m%d-%H%M%S')}-{slug(name)}"
+    )
     os.makedirs(os.path.join(rec_dir, "shots"), exist_ok=True)
     os.makedirs(os.path.join(rec_dir, "user_shots"), exist_ok=True)
 
     checkpoint = os.path.join(rec_dir, "checkpoint.nvfsave")
-    shutil.copy2(resolve_save(cfg, save), checkpoint)
+    shutil.copy2(checkpoint_src, checkpoint)
 
     home = os.path.join(rec_dir, "home")
     prepare_home(cfg, home, recorder=True)
 
-    times = list(range(interval, seconds + 1, interval))
-    shots = [{"t": float(t), "path": os.path.join(rec_dir, "shots", f"play-{t}s.png")} for t in times]
+    times = list(range(max(1, interval), seconds + 1, max(1, interval)))
+    # Relative, so a recording can be moved or sent to somebody else.
+    shots = [{"t": float(t), "path": f"shots/play-{t}s.png"} for t in times]
     aids = {
-        "NVF_PLAY_TEST_SHOTS": ",".join(f"{s['t']:g}:{s['path']}" for s in shots),
+        "NVF_PLAY_TEST_SHOTS": ",".join(f"{s['t']:g}:{os.path.join(rec_dir, s['path'])}" for s in shots),
         "NVF_PLAY_TEST_GAME_DIGEST": ",".join(str(t) for t in times),
         "NVF_PLAY_TEST_MOTION_TRACE": os.path.join(rec_dir, "motion.csv"),
     }
 
-    env = dict(os.environ)
-    env.update(cfg.extra_env)
-    env["NVFOREVER_HOME"] = home
-    env["TMPDIR"] = cfg.tmp_dir
+    env = base_env(cfg, home)
     env["NVF_PLAY_HANDS_ON"] = "1"
     env.update(aids)
-
-    cmd = [cfg.engine, "--esm-schema", os.path.join(cfg.sdk_schema_dir, "fnv"),
-           "--nif-schema", os.path.join(cfg.sdk_schema_dir, "nif"),
-           "--data", cfg.data_dir]
-    if view:
-        cmd += ["--mo2", view, "--profile", cfg.view_profile_name]
-    cmd += ["--play", "--load", checkpoint, "--run-seconds", str(seconds)]
+    cmd = base_command(cfg, view) + ["--play", "--load", checkpoint, "--run-seconds", str(seconds)]
 
     print(_instructions(name, seconds, cfg), flush=True)
-    stdout_path = os.path.join(rec_dir, "stdout.log")
     t0_wall = time.strftime("%Y-%m-%dT%H:%M:%S%z")
-    t0 = time.time()
-    exit_code = None
-    timed_out = False
-    error = None
-    before = set(_new_logs(home, set()))
-    try:
-        with run_lock(cfg):
-            with open(stdout_path, "wb") as out:
-                proc = subprocess.Popen(cmd, cwd=rec_dir, env=env, stdout=out, stderr=subprocess.STDOUT)
-                try:
-                    exit_code = proc.wait(timeout=seconds + cfg.run_timeout_slack)
-                except subprocess.TimeoutExpired:
-                    timed_out = True
-                    proc.kill()
-                    exit_code = proc.wait(timeout=30)
-    except EngineBusy as exc:
-        error = str(exc)
-    except OSError as exc:
-        error = f"launch failed: {exc}"
-    duration = time.time() - t0
-
-    fresh = _new_logs(home, before)
-    engine_log = None
-    if before is not None and fresh:
-        engine_log = os.path.join(rec_dir, "engine.log")
-        shutil.copy2(fresh[-1], engine_log)
-    elif os.path.isdir(os.path.join(home, "logs")):
-        logs = [os.path.join(home, "logs", f) for f in os.listdir(os.path.join(home, "logs")) if f.endswith(".log")]
-        if logs:
-            engine_log = os.path.join(rec_dir, "engine.log")
-            shutil.copy2(max(logs, key=os.path.getmtime), engine_log)
+    ran = launch(cfg, cmd, env, rec_dir, home, seconds + cfg.run_timeout_slack)
+    engine_log = ran.log
 
     user_shots: list[str] = []
     shot_src = os.path.join(home, "screenshots")
@@ -220,9 +211,7 @@ def record(
                 shutil.copy2(os.path.join(shot_src, f), dst)
                 user_shots.append(os.path.relpath(dst, rec_dir))
 
-    log_text = ""
-    if engine_log and os.path.isfile(engine_log):
-        log_text = open(engine_log, "r", encoding="utf-8", errors="replace").read()
+    log_text = checks._read(engine_log)
     parsed = parse_rec_log(log_text)
     ready = READY in log_text
 
@@ -240,13 +229,13 @@ def record(
         "name": name,
         "notes": notes,
         "created": t0_wall,
-        "duration": round(duration, 1),
-        "exit_code": exit_code,
-        "timed_out": timed_out,
-        "error": error,
+        "duration": ran.duration,
+        "exit_code": ran.exit_code,
+        "timed_out": ran.timed_out,
+        "error": ran.error,
         "recorder_ready": ready,
-        "engine_version": _engine_version(cfg),
-        "profile_hash": None,
+        "engine_version": engine_version(cfg),
+        "profile_hash": checks.profile_hash_of(cfg),
         "view_dir": view,
         "checkpoint": os.path.relpath(checkpoint, rec_dir),
         "motion_trace": "motion.csv",
@@ -260,16 +249,12 @@ def record(
         "clock": parsed.get("clock"),
         "waypoints": waypoints,
     }
-    from .view import profile_hash
-
-    try:
-        recording["profile_hash"] = profile_hash(cfg)
-    except Exception:
-        pass
     with open(os.path.join(rec_dir, "recording.json"), "w", encoding="utf-8") as fh:
         json.dump(recording, fh, indent=2)
 
-    if not ready:
+    if ran.error:
+        print(f"ERROR: {ran.error}", flush=True)
+    elif not ready:
         print("WARNING: the recorder code mod did not initialize.", flush=True)
         for line in log_text.splitlines():
             if f"codemod[{cfg.recorder_id}]" in line:
@@ -282,24 +267,31 @@ def record(
         )
     if not parsed["marks"]:
         print(f"WARNING: no {cfg.mark_key} mark was recorded.", flush=True)
-    ok_binds = sum(1 for b in parsed["binds"].values() if b["result"] == "ok")
+    dead = [b["bind"] for b in parsed["binds"].values() if b["result"] != "ok" or not bind_works(b["bind"])]
     print(
-        f"recorder: {ok_binds}/{len(parsed['binds'])} binds ok, "
+        f"recorder: {len(parsed['binds']) - len(dead)}/{len(parsed['binds'])} binds usable"
+        f"{' (not on this engine: ' + ', '.join(dead) + ')' if dead else ''}, "
         f"{len(parsed['keys'])} key events, {len(parsed['axes'])} axis changes, "
         f"{len(parsed['marks'])} marks, {len(user_shots)} game screenshots",
         flush=True,
     )
     print(f"recording: {rec_dir}", flush=True)
-    return {"dir": rec_dir, "recording": recording, "log": log_text, "parsed": parsed}
+    # A crash is often what a recording is for; it is only useless when there
+    # is nothing to replay.
+    usable = ready and bool(waypoints or os.path.isfile(os.path.join(rec_dir, "motion.csv")))
+    return {"dir": rec_dir, "recording": recording, "log": log_text, "parsed": parsed, "usable": usable}
 
 
 def load_recording(path: str) -> tuple[dict, str]:
     if os.path.isdir(path):
         path = os.path.join(path, "recording.json")
     with open(path, "r", encoding="utf-8") as fh:
-        rec = json.load(fh)
-    if rec.get("schema") != "nvts.recording/1":
-        raise ValueError(f"{path}: not a recording (schema {rec.get('schema')!r})")
+        try:
+            rec = json.load(fh)
+        except ValueError as exc:
+            raise RecordingError(f"{path}: not valid JSON: {exc}") from exc
+    if not isinstance(rec, dict) or rec.get("schema") != "nvts.recording/1":
+        raise RecordingError(f"{path}: not an nvts recording")
     rec_dir = os.path.dirname(os.path.abspath(path))
     # Upgraded recordings written before wall-clock support: reparse the
     # engine log so events get their motion-trace ``wall`` times.
