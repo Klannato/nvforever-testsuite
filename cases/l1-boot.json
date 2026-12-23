@@ -1,0 +1,13 @@
+{
+  "cases": [
+    {
+      "id": "l1-boot-menu",
+      "layer": "L1",
+      "description": "Full mod stack boots to the main menu and shuts down cleanly after 25s.",
+      "seconds": 25,
+      "run_timeout": 180,
+      "args": [],
+      "notes": "No --play: NVForever opens on the main menu."
+    }
+  ]
+}

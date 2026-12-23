@@ -1,0 +1,84 @@
+{
+  "cases": [
+    {
+      "id": "l3-goodsprings",
+      "layer": "L3",
+      "description": "Mojave exterior: Goodsprings spawn, look around, shot.",
+      "args": ["--play", "--cell", "Goodsprings"],
+      "seconds": 35,
+      "aids": {"NVF_PLAY_TEST_LOOK": "22:0:-5,28:120:-8"},
+      "shots": ["26:enter.png"],
+      "checks": ["exit_ok", "no_errors", "no_panic", "shot:enter.png"]
+    },
+    {
+      "id": "l3-primm",
+      "layer": "L3",
+      "description": "Mojave exterior: Primm spawn.",
+      "args": ["--play", "--cell", "Primm"],
+      "seconds": 35,
+      "aids": {"NVF_PLAY_TEST_LOOK": "22:0:-5,28:90:-8"},
+      "shots": ["26:enter.png"],
+      "checks": ["exit_ok", "no_errors", "no_panic", "shot:enter.png"]
+    },
+    {
+      "id": "l3-freeside",
+      "layer": "L3",
+      "description": "Mojave exterior: Freeside.",
+      "args": ["--play", "--cell", "Freeside"],
+      "seconds": 35,
+      "aids": {"NVF_PLAY_TEST_LOOK": "22:0:-5,28:180:-8"},
+      "shots": ["26:enter.png"],
+      "checks": ["exit_ok", "no_errors", "no_panic", "shot:enter.png"]
+    },
+    {
+      "id": "l3-boulder-city",
+      "layer": "L3",
+      "description": "Mojave exterior: Boulder City (Someguy quest area).",
+      "args": ["--play", "--cell", "BoulderCity"],
+      "seconds": 35,
+      "aids": {"NVF_PLAY_TEST_LOOK": "22:0:-5,28:270:-8"},
+      "shots": ["26:enter.png"],
+      "checks": ["exit_ok", "no_errors", "no_panic", "shot:enter.png"]
+    },
+    {
+      "id": "l3-strip",
+      "layer": "L3",
+      "description": "The Strip worldspace: Freeside gate side.",
+      "args": ["--play", "--world", "TheStripWorldNew", "--cell", "StripFSGate"],
+      "seconds": 35,
+      "aids": {"NVF_PLAY_TEST_LOOK": "22:0:-5,28:90:-8"},
+      "shots": ["26:enter.png"],
+      "checks": ["exit_ok", "no_errors", "no_panic", "shot:enter.png"]
+    },
+    {
+      "id": "l3-megaton",
+      "layer": "L3",
+      "description": "Capital Wasteland: Megaton town (TTW content).",
+      "args": ["--play", "--world", "Wasteland", "--cell", "MegatonTown"],
+      "seconds": 40,
+      "aids": {"NVF_PLAY_TEST_LOOK": "22:0:-5,28:180:-8"},
+      "shots": ["26:enter.png"],
+      "checks": ["exit_ok", "no_errors", "no_panic", "shot:enter.png"]
+    },
+    {
+      "id": "l3-vault101",
+      "layer": "L3",
+      "description": "Capital Wasteland: Vault 101 exterior (TTW start area).",
+      "args": ["--play", "--world", "Wasteland", "--cell", "Vault101Exterior"],
+      "seconds": 40,
+      "aids": {"NVF_PLAY_TEST_LOOK": "22:0:-5,28:0:-8"},
+      "shots": ["26:enter.png"],
+      "checks": ["exit_ok", "no_errors", "no_panic", "shot:enter.png"]
+    },
+    {
+      "id": "l3-sharecropper",
+      "layer": "L3",
+      "description": "Mojave exterior: NCR Sharecropper Farms (NCR/quest area).",
+      "args": ["--play", "--cell", "NCRSharecropperFarms"],
+      "seconds": 35,
+      "aids": {"NVF_PLAY_TEST_LOOK": "22:0:-5,28:270:-8"},
+      "shots": ["26:enter.png"],
+      "checks": ["exit_ok", "no_errors", "no_panic", "shot:enter.png"]
+    }
+  ]
+}

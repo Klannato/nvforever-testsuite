@@ -1,0 +1,317 @@
+"""Build and verify the MO2-style snapshot view the engine launches against.
+
+The live profile is never modified. A view is a flat merge of every enabled
+mod (modlist order, later wins) plus a profile folder the engine reads:
+``mods/<view_profile_name>``, ``profiles/<view_profile_name>`` and
+``overwrite``. Files are hardlinked from the staging folders when possible and
+copied otherwise.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import shutil
+import time
+from dataclasses import dataclass
+
+from .config import Config
+
+TEMPLATE_FILES = (
+    "Fallout.ini",
+    "FalloutPrefs.ini",
+    "FalloutCustom.ini",
+    "settings.ini",
+    "archives.txt",
+)
+MANIFEST = "nvts-view.json"
+SCHEMA = "nvts.view/1"
+
+
+class ViewError(RuntimeError):
+    pass
+
+
+@dataclass
+class ViewInfo:
+    path: str
+    profile_hash: str
+    mods: int
+    plugins: int
+    reused: bool
+
+
+def enabled_mods(profile_dir: str) -> list[str]:
+    """Enabled mod names in load order, separators excluded."""
+    path = os.path.join(profile_dir, "modlist.txt")
+    if not os.path.isfile(path):
+        raise ViewError(f"no modlist.txt at {path}")
+    mods: list[str] = []
+    with open(path, "r", encoding="utf-8", errors="replace") as fh:
+        lines = fh.readlines()
+    for raw in lines:
+        line = raw.rstrip("\r\n")
+        if not line or line.startswith("#"):
+            continue
+        if line.endswith("_separator") or line.endswith("_SEPARATOR"):
+            continue
+        flag, name = line[0], line[1:]
+        if flag != "+":
+            continue
+        if not name:
+            continue
+        mods.append(name)
+    return mods
+
+
+def _profile_hash(profile_dir: str, mods: list[str]) -> str:
+    h = hashlib.sha256()
+    for name in ("modlist.txt", "plugins.txt"):
+        path = os.path.join(profile_dir, name)
+        h.update(name.encode())
+        if os.path.isfile(path):
+            with open(path, "rb") as fh:
+                h.update(fh.read())
+    h.update(b"\0".join(m.encode() for m in mods))
+    return h.hexdigest()
+
+
+def profile_hash(cfg: Config) -> str:
+    return _profile_hash(cfg.profile_dir, enabled_mods(cfg.profile_dir))
+
+
+def _case_index(root: str) -> dict[str, str]:
+    index: dict[str, str] = {}
+    for dirpath, _dirs, files in os.walk(root):
+        for f in files:
+            index.setdefault(f.lower(), os.path.relpath(os.path.join(dirpath, f), root))
+    return index
+
+
+def _link_or_copy(src: str, dst: str) -> str:
+    if os.path.exists(dst):
+        os.unlink(dst)
+    try:
+        os.link(src, dst)
+        return "link"
+    except OSError:
+        shutil.copy2(src, dst)
+        return "copy"
+
+
+def _merge_mod(mod_dir: str, merge: str) -> tuple[int, int]:
+    links = copies = 0
+    data_sub = os.path.join(mod_dir, "Data")
+    has_data = os.path.isdir(data_sub)
+    for root, dirs, files in os.walk(mod_dir, topdown=True):
+        if has_data:
+            dirs[:] = [d for d in dirs if d != "Data"]
+        rel = os.path.relpath(root, mod_dir)
+        dst_dir = merge if rel == "." else os.path.join(merge, rel)
+        os.makedirs(dst_dir, exist_ok=True)
+        for f in files:
+            how = _link_or_copy(os.path.join(root, f), os.path.join(dst_dir, f))
+            if how == "link":
+                links += 1
+            else:
+                copies += 1
+    if has_data:
+        for root, _dirs, files in os.walk(data_sub):
+            rel = os.path.relpath(root, data_sub)
+            dst_dir = merge if rel == "." else os.path.join(merge, rel)
+            os.makedirs(dst_dir, exist_ok=True)
+            for f in files:
+                how = _link_or_copy(os.path.join(root, f), os.path.join(dst_dir, f))
+                if how == "link":
+                    links += 1
+                else:
+                    copies += 1
+    return links, copies
+
+
+def _filter_plugins(cfg: Config, merge: str, out_dir: str) -> int:
+    src = os.path.join(cfg.profile_dir, "plugins.txt")
+    if not os.path.isfile(src):
+        raise ViewError(f"no plugins.txt at {src}")
+    index = _case_index(merge)
+    kept: list[str] = []
+    dropped: list[str] = []
+    with open(src, "r", encoding="utf-8", errors="replace") as fh:
+        lines = fh.readlines()
+    for raw in lines:
+        line = raw.rstrip("\r\n")
+        if not line or line.startswith("#"):
+            kept.append(line)
+            continue
+        name = line.lstrip("+-*") if line and line[0] in "+-*" else line
+        if os.path.exists(os.path.join(merge, name)) or os.path.exists(os.path.join(cfg.data_dir, name)):
+            kept.append(line)
+            continue
+        ci = index.get(name.lower())
+        if ci:
+            kept.append(line[: len(line) - len(name)] + os.path.basename(ci))
+        else:
+            dropped.append(line)
+    if not any(l.startswith("#") for l in kept):
+        kept.insert(0, "# This file was automatically generated by Mod Organizer.")
+    with open(os.path.join(out_dir, "plugins.txt"), "w", encoding="utf-8") as fh:
+        fh.write("\n".join(kept) + "\n")
+    if dropped:
+        with open(os.path.join(out_dir, "plugins-dropped.txt"), "w", encoding="utf-8") as fh:
+            fh.write("\n".join(dropped) + "\n")
+    return sum(1 for l in kept if l and not l.startswith("#"))
+
+
+def _filter_archives(cfg: Config, merge: str, out_dir: str) -> None:
+    src = os.path.join(out_dir, "archives.txt")
+    if not os.path.isfile(src):
+        return
+    index = _case_index(merge)
+    kept: list[str] = []
+    with open(src, "r", encoding="utf-8", errors="replace") as fh:
+        lines = fh.readlines()
+    for raw in lines:
+        line = raw.rstrip("\r\n")
+        if not line.strip() or line.startswith("#"):
+            kept.append(line)
+            continue
+        name = line.strip()
+        if os.path.exists(os.path.join(merge, name)) or os.path.exists(os.path.join(cfg.data_dir, name)):
+            kept.append(line)
+            continue
+        ci = index.get(name.lower())
+        if ci:
+            kept.append(os.path.basename(ci))
+    listed = {os.path.basename(l.strip().lower()) for l in kept if l.strip() and not l.startswith("#")}
+    extra = [
+        f
+        for f in sorted(os.listdir(merge))
+        if f.lower().endswith((".bsa", ".ba2")) and f.lower() not in listed
+    ]
+    if extra:
+        kept.extend(extra)
+    with open(src, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(kept) + "\n")
+
+
+def resolve_template(cfg: Config) -> dict[str, str]:
+    """Locate the profile settings that seed a new view.
+
+    MO2 stores Fallout.ini / FalloutPrefs.ini / FalloutCustom.ini either at the
+    profile root or in an ``ini files`` subfolder, and the case of the names
+    varies by platform. Search the configured template first, then the live
+    profile root and its ``ini files`` folder (case-insensitively). Only
+    Fallout.ini and FalloutPrefs.ini are required; the rest is copied when
+    present.
+    """
+    candidates = []
+    if cfg.template_profile_dir:
+        candidates.append(cfg.template_profile_dir)
+    if cfg.profile_dir:
+        candidates += [cfg.profile_dir, os.path.join(cfg.profile_dir, "ini files")]
+    found: dict[str, str] = {}
+    for folder in candidates:
+        if not folder or not os.path.isdir(folder):
+            continue
+        by_lower = {
+            name.lower(): os.path.join(folder, name)
+            for name in os.listdir(folder)
+            if os.path.isfile(os.path.join(folder, name))
+        }
+        for name in TEMPLATE_FILES:
+            if name not in found and name.lower() in by_lower:
+                found[name] = by_lower[name.lower()]
+    if "Fallout.ini" not in found or "FalloutPrefs.ini" not in found:
+        looked = ", ".join(candidates) or "(no profile configured)"
+        raise ViewError(
+            "no MO2 profile template with Fallout.ini and FalloutPrefs.ini; looked in "
+            + looked
+        )
+    return found
+
+
+def build_view(cfg: Config, dest: str | None = None, mods: list[str] | None = None) -> ViewInfo:
+    """(Re)build a view. ``mods`` restricts the merge to a subset (bisection)."""
+    dest = dest or cfg.view_dir
+    all_mods = enabled_mods(cfg.profile_dir)
+    subset = mods is not None
+    chosen = mods if subset else all_mods
+    template = resolve_template(cfg)
+
+    if os.path.isdir(dest):
+        shutil.rmtree(dest)
+    merge = os.path.join(dest, "mods", cfg.view_profile_name)
+    pdir = os.path.join(dest, "profiles", cfg.view_profile_name)
+    os.makedirs(merge)
+    os.makedirs(pdir)
+    os.makedirs(os.path.join(dest, "overwrite"))
+
+    missing: list[str] = []
+    links = copies = 0
+    for name in chosen:
+        mod_dir = os.path.join(cfg.live_mods_dir, name)
+        if not os.path.isdir(mod_dir):
+            missing.append(name)
+            continue
+        l, c = _merge_mod(mod_dir, merge)
+        links += l
+        copies += c
+
+    for name, src in template.items():
+        shutil.copy2(src, os.path.join(pdir, name))
+
+    with open(os.path.join(pdir, "modlist.txt"), "w", encoding="utf-8") as fh:
+        fh.write("# This file was automatically generated by Mod Organizer.\n")
+        fh.write(f"+{cfg.view_profile_name}\n")
+
+    plugins = _filter_plugins(cfg, merge, pdir)
+    _filter_archives(cfg, merge, pdir)
+
+    with open(os.path.join(dest, "ModOrganizer.ini"), "w", encoding="utf-8") as fh:
+        fh.write("[General]\n")
+        fh.write(f"gamePath={os.path.dirname(cfg.data_dir)}\n")
+
+    digest = _profile_hash(cfg.profile_dir, chosen)
+    info = {
+        "schema": SCHEMA,
+        "built_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+        "profile_dir": cfg.profile_dir,
+        "profile_hash": digest,
+        "subset": subset,
+        "mods": len(chosen) - len(missing),
+        "missing_mods": missing,
+        "plugins": plugins,
+        "links": links,
+        "copies": copies,
+    }
+    with open(os.path.join(dest, MANIFEST), "w", encoding="utf-8") as fh:
+        json.dump(info, fh, indent=2)
+    return ViewInfo(dest, digest, info["mods"], plugins, reused=False)
+
+
+def view_manifest(cfg: Config, dest: str | None = None) -> dict | None:
+    dest = dest or cfg.view_dir
+    path = os.path.join(dest, MANIFEST)
+    if not os.path.isfile(path):
+        return None
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            data = json.load(fh)
+        return data if data.get("schema") == SCHEMA else None
+    except (OSError, ValueError):
+        return None
+
+
+def ensure_view(cfg: Config, force: bool = False, dest: str | None = None) -> ViewInfo:
+    """Rebuild only when the live modlist/plugins hash differs from the view's."""
+    dest = dest or cfg.view_dir
+    want = profile_hash(cfg)
+    manifest = view_manifest(cfg, dest)
+    if (
+        not force
+        and manifest
+        and manifest.get("profile_hash") == want
+        and os.path.isdir(os.path.join(dest, "mods", cfg.view_profile_name))
+    ):
+        return ViewInfo(dest, want, int(manifest.get("mods", 0)), int(manifest.get("plugins", 0)), reused=True)
+    return build_view(cfg, dest)

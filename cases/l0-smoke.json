@@ -1,0 +1,21 @@
+{
+  "cases": [
+    {
+      "id": "l0-engine-screenshot",
+      "layer": "L0",
+      "description": "Engine runs alone (no mods), renders one frame of Goodsprings and exits.",
+      "world": "engine",
+      "args": ["--screenshot", "{run_dir}/l0-goodsprings.png"],
+      "checks": ["exit_ok", "no_errors", "no_panic", "file:l0-goodsprings.png"]
+    },
+    {
+      "id": "l0-engine-version",
+      "layer": "L0",
+      "description": "The engine binary reports its version and exits 0.",
+      "world": "engine",
+      "args": ["--version"],
+      "seconds": 10,
+      "checks": ["exit_ok", "stdout_re:^nvforever [0-9]"]
+    }
+  ]
+}

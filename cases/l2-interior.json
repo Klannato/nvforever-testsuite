@@ -1,0 +1,35 @@
+{
+  "cases": [
+    {
+      "id": "l2-testmentats",
+      "layer": "L2",
+      "description": "Interior smoke cell TestMentats: spawn, look around, screenshot at 30s.",
+      "args": ["--play", "--cell", "TestMentats"],
+      "seconds": 40,
+      "aids": {
+        "NVF_PLAY_TEST_GOTO": "20:2373:2490:6989",
+        "NVF_PLAY_TEST_LOOK": "26:0:-25,32:150:-10"
+      },
+      "shots": ["30:mentats.png"],
+      "checks": ["exit_ok", "no_errors", "no_panic", "shot:mentats.png"]
+    },
+    {
+      "id": "l2-testmentats-golden",
+      "layer": "L2",
+      "description": "Same shot compared against golden/ment.png; skipped until that golden exists.",
+      "args": ["--play", "--cell", "TestMentats"],
+      "seconds": 40,
+      "aids": {
+        "NVF_PLAY_TEST_GOTO": "20:2373:2490:6989",
+        "NVF_PLAY_TEST_LOOK": "26:0:-25,32:150:-10"
+      },
+      "shots": ["30:mentats.png"],
+      "checks": [
+        "exit_ok",
+        "no_errors",
+        "shot:mentats.png",
+        "golden:mentats.png=ment.png;rmse=0.02"
+      ]
+    }
+  ]
+}

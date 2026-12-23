@@ -1,0 +1,11 @@
+{
+  "engine_dir": "/path/to/NVForever/engine",
+  "data_dir": "/path/to/Fallout New Vegas/Data_Core",
+  "profile_dir": "/path/to/ModOrganizer/profiles/MyModpack",
+  "view_dir": "/path/to/space/nvts-view",
+  "view_profile_name": "NVForever",
+  "template_profile_dir": "",
+  "artifacts_dir": "/path/to/space/nvts-artifacts",
+  "tmp_dir": "/path/to/space/nvts-tmp",
+  "required_mount": ""
+}

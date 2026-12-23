@@ -1,0 +1,15 @@
+id = "nvf-recorder"
+name = "NVF Recorder"
+version = "0.2.0"
+api = "0.2"
+runtime = "luau"
+scripts = ["main.luau"]
+authors = ["NVForever test suite contributors"]
+license = "MIT"
+description = "Play-test recorder: logs bound input actions, movement axes and player movement ticks to the engine log so nvts replay can reproduce a session."
+permissions = [
+    "events",
+    "input.bind",
+    "game.read",
+]
+function-prefix = "Rec_"
