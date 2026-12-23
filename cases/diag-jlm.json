@@ -1,0 +1,27 @@
+[
+ {
+  "id": "diag-jlm-dumpsters",
+  "layer": "L3",
+  "description": "JLM area-loot probe: player stands 150u east of two adjacent Goodsprings dumpsters, facing west; ScriptRunner probe prints JLM tile state at t=30.",
+  "args": [
+   "--play",
+   "--cell",
+   "Goodsprings"
+  ],
+  "seconds": 40,
+  "aids": {
+   "NVF_PLAY_TEST_GOTO": "20:-69600:3700:8390",
+   "NVF_PLAY_TEST_LOOK": "26:292:-6"
+  },
+  "shots": [
+   "32:jlm-dumpsters.png",
+   "37:jlm-dumpsters2.png"
+  ],
+  "checks": [
+   "exit_ok",
+   "no_errors",
+   "shot:jlm-dumpsters.png",
+   "log_re:JLMPROBE"
+  ]
+ }
+]

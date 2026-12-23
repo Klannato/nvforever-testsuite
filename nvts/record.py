@@ -137,7 +137,8 @@ def _instructions(name: str, seconds: int, cfg: Config) -> str:
 def record(
     cfg: Config,
     name: str,
-    save: str,
+    save: str | None = None,
+    cell: str | None = None,
     seconds: int = 900,
     notes: str = "",
     interval: int = 10,
@@ -148,8 +149,10 @@ def record(
     os.makedirs(os.path.join(rec_dir, "shots"), exist_ok=True)
     os.makedirs(os.path.join(rec_dir, "user_shots"), exist_ok=True)
 
-    checkpoint = os.path.join(rec_dir, "checkpoint.nvfsave")
-    shutil.copy2(resolve_save(cfg, save), checkpoint)
+    checkpoint = None
+    if save:
+        checkpoint = os.path.join(rec_dir, "checkpoint.nvfsave")
+        shutil.copy2(resolve_save(cfg, save), checkpoint)
 
     home = os.path.join(rec_dir, "home")
     prepare_home(cfg, home, recorder=True)
@@ -174,7 +177,12 @@ def record(
            "--data", cfg.data_dir]
     if view:
         cmd += ["--mo2", view, "--profile", cfg.view_profile_name]
-    cmd += ["--play", "--load", checkpoint, "--run-seconds", str(seconds)]
+    cmd += ["--play"]
+    if cell:
+        cmd += ["--cell", cell]
+    elif checkpoint:
+        cmd += ["--load", checkpoint]
+    cmd += ["--run-seconds", str(seconds)]
 
     print(_instructions(name, seconds, cfg), flush=True)
     stdout_path = os.path.join(rec_dir, "stdout.log")

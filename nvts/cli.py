@@ -213,6 +213,7 @@ def cmd_record(args) -> int:
         cfg,
         name=args.name,
         save=args.save,
+        cell=getattr(args, "cell", None),
         seconds=args.seconds,
         notes=args.notes or "",
         interval=args.interval,
@@ -352,7 +353,8 @@ def build_parser() -> argparse.ArgumentParser:
     rec = sub.add_parser("record", help="record a hands-on play session")
     _add_common(rec)
     rec.add_argument("--name", required=True)
-    rec.add_argument("--save", required=True, help="save name in the live saves folder, or a path")
+    rec.add_argument("--save", help="save name in the live saves folder, or a path")
+    rec.add_argument("--cell", help="spawn into this cell with a new game instead of loading a save")
     rec.add_argument("--seconds", type=int, default=900)
     rec.add_argument("--interval", type=int, default=10, help="seconds between evidence screenshots")
     rec.add_argument("--notes", default="")
