@@ -11,7 +11,7 @@ Linux and Windows. (ImageMagick's `compare`, when installed, makes image
 comparisons faster.)
 
 It also holds a car you can drive and the tools to make more:
-[docs/vehicles.md](docs/vehicles.md).
+[Klannato/nvforever-dustrunner](https://github.com/Klannato/nvforever-dustrunner).
 
 ## Quick start
 
