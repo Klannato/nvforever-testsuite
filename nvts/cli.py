@@ -224,21 +224,20 @@ def cmd_record(args) -> int:
 def cmd_replay(args) -> int:
     cfg = _cfg(args)
     storage.ensure_storage(cfg)
-    payload = replay_mod.replay(cfg, args.recording, no_view=args.no_view)
+    payload = replay_mod.replay(
+        cfg,
+        args.recording,
+        no_view=args.no_view,
+        max_angle_deg=args.max_align_angle,
+        max_pos_units=args.max_align_pos,
+    )
     status = payload["result"]["status"]
     print(f"replay: {status}  schedule={payload['schedule']}  aids={payload['aids_bytes']}")
-    pose = payload.get("pose_at_mark")
-    if pose:
-        if pose.get("skipped"):
-            print(f"  pose at mark: skipped ({pose['skipped']})")
-        else:
-            bits = [
-                f"heading {pose['delta_heading_deg']:+.2f} deg",
-                f"pitch {pose['delta_pitch_deg']:+.2f} deg",
-            ]
-            if "delta_pos_units" in pose:
-                bits.append(f"eye {pose['delta_pos_units']:.1f} units")
-            print(f"  pose at mark vs recording: {', '.join(bits)}")
+    for c in payload["result"]["checks"]:
+        if not c["name"].startswith("align:"):
+            continue
+        tag = "pass" if c["ok"] is True else ("skip" if c["ok"] is None else "FAIL")
+        print(f"  {c['name']}: {tag}  {c['detail']}")
     for d in payload.get("image_distance") or []:
         print(f"  distance to {d['recorded']}: RMSE {d['rmse']:.4f}")
     print(f"run: {payload['result']['run_dir']}")
@@ -364,6 +363,16 @@ def build_parser() -> argparse.ArgumentParser:
     _add_common(rep)
     rep.add_argument("recording", help="recording folder or recording.json")
     rep.add_argument("--no-view", action="store_true")
+    rep.add_argument(
+        "--max-align-angle", type=float,
+        default=replay_mod.DEFAULT_MAX_ALIGN_ANGLE_DEG, metavar="DEG",
+        help="fail alignment when heading/pitch drift exceeds DEG",
+    )
+    rep.add_argument(
+        "--max-align-pos", type=float,
+        default=replay_mod.DEFAULT_MAX_ALIGN_POS_UNITS, metavar="UNITS",
+        help="fail alignment when eye position drift exceeds UNITS",
+    )
     rep.set_defaults(func=cmd_replay)
 
     b = sub.add_parser("bisect", help="shrink a failing stack to fewer mods")

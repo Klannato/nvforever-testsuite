@@ -4,3 +4,5 @@ artifacts/
 run.lock
 nvts.json
 view/
+golden/*
+!golden/.gitkeep

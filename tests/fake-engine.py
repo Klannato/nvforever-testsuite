@@ -7,6 +7,7 @@ and digest aids. Writes an engine log into ``$NVFOREVER_HOME/logs``.
 """
 import base64
 import os
+import shutil
 import sys
 
 PNG = base64.b64decode(
@@ -47,6 +48,12 @@ def main(argv):
     for entry in [s for s in shots.split(",") if s]:
         _seconds, _, path = entry.partition(":")
         png(path or "shot.png")
+
+    trace_src = os.environ.get("FAKE_MOTION_TRACE")
+    trace_dst = os.environ.get("NVF_PLAY_TEST_MOTION_TRACE")
+    if trace_src and trace_dst and os.path.isfile(trace_src):
+        os.makedirs(os.path.dirname(os.path.abspath(trace_dst)), exist_ok=True)
+        shutil.copyfile(trace_src, trace_dst)
 
     with open(log, "a", encoding="utf-8") as fh:
         fh.write("2026-01-01T00:00:01Z  INFO nvforever: scripts: 10 frames, unhandled calls 0, stubbed 0\n")

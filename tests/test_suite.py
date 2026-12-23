@@ -7,6 +7,8 @@ checks, recording parser and replay schedule.
 """
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import math
 import os
@@ -19,7 +21,7 @@ import unittest
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, REPO)
 
-from nvts import checks, record, replay  # noqa: E402
+from nvts import checks, record, replay, trace  # noqa: E402
 from nvts.config import Config, load_config  # noqa: E402
 from nvts.engine import prepare_home, run_case  # noqa: E402
 from nvts.view import build_view, enabled_mods, profile_hash, view_manifest  # noqa: E402
@@ -31,6 +33,44 @@ def _write(path: str, text: str = "") -> None:
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as fh:
         fh.write(text)
+
+
+def trace_text(
+    end: float = 20.0,
+    step: float = 0.5,
+    heading: float = 1.2,
+    pitch: float = -0.1,
+    dx: float = 0.0,
+    dyaw_deg: float = 0.0,
+) -> str:
+    """A motion trace with a regular pose; dx/dyaw make a drifting replay."""
+    lines = ["t,heading,pitch,eye_x,eye_y,eye_z"]
+    h = heading + math.radians(dyaw_deg)
+    n = int(round(end / step))
+    for i in range(n + 1):
+        t = i * step
+        lines.append(
+            f"{t:.3f},{h:.6f},{pitch:.6f},"
+            f"{dx + t * 10:.3f},{-20 + t * 2:.3f},{100.0 + t:.3f}"
+        )
+    return "\n".join(lines) + "\n"
+
+
+def _recording_dir(name: str, motion: str, marks: list[dict] | None = None,
+                   waypoints: bool = True, interval: float = 5.0) -> tuple[str, dict]:
+    rec_dir = os.path.join(ROOT, name)
+    trace_path = os.path.join(rec_dir, "motion.csv")
+    _write(trace_path, motion)
+    rows, _header = trace.read_trace(trace_path)
+    rec: dict = {
+        "schema": "nvts.recording/1",
+        "name": name,
+        "motion_trace": "motion.csv",
+        "marks": marks or [],
+    }
+    if waypoints:
+        rec["waypoints"] = trace.sample_waypoints(rows, interval=interval)
+    return rec_dir, rec
 
 
 def make_tree() -> Config:
@@ -295,6 +335,142 @@ class HarnessTests(unittest.TestCase):
         late = replay._pose_comparison(rec_trace, rep_trace, 5.0)
         self.assertIn("skipped", late)
         self.assertNotIn("delta_heading_deg", late)
+
+    def test_walk_shift_schedule(self):
+        with open(
+            os.path.join(REPO, "assets", "nvf-recorder", "main.luau"),
+            encoding="utf-8",
+        ) as fh:
+            self.assertIn('"rec.shift", "Left Shift"', fh.read())
+        rec_dir, rec = _recording_dir("rec-walk", trace_text(end=10.0), waypoints=False)
+        rec["axes"] = [{"t": 0.0, "wall": 0.0, "move": [0.0, 1.0], "look": [0.0, 0.0]}]
+        rec["keys"] = [
+            {"t": 0.2, "wall": 1.0, "name": "rec.shift", "pressed": True},
+            {"t": 0.2, "wall": 6.5, "name": "rec.shift", "pressed": False},
+        ]
+        sched = replay.build_schedule(rec, rec_dir)
+        # The recorder captures Shift release; replay must press/hold Left Shift
+        # (the engine's Run key) so the default run does not outpace a walk.
+        self.assertEqual(replay.KEYMAP["rec.shift"], "shift")
+        self.assertEqual(sched["aids"]["NVF_PLAY_TEST_KEYS"], "1.00:shift:5.50")
+        self.assertEqual(sched["aids"]["NVF_PLAY_TEST_MOVE"], "0.00:1.00:0.00")
+
+    def test_sample_waypoints(self):
+        path = os.path.join(ROOT, "sample-waypoints.csv")
+        _write(path, trace_text(end=25.0, step=0.5))
+        rows, _header = trace.read_trace(path)
+        waypoints = trace.sample_waypoints(rows, interval=10.0)
+        self.assertEqual([w["t"] for w in waypoints], [10.0, 20.0])
+        self.assertAlmostEqual(waypoints[0]["trace_t"], 10.0, places=3)
+        self.assertAlmostEqual(waypoints[0]["heading_deg"], math.degrees(1.2), places=2)
+        self.assertAlmostEqual(waypoints[0]["x"], 100.0, places=1)
+
+    def test_alignment_pass_with_stored_waypoints(self):
+        motion = trace_text(end=20.0)
+        rec_dir, rec = _recording_dir(
+            "rec-align-pass",
+            motion,
+            marks=[{"t": 7.0, "index": 1, "wall": 7.0}],
+            interval=5.0,
+        )
+        self.assertEqual([w["t"] for w in rec["waypoints"]], [5.0, 10.0, 15.0, 20.0])
+        replay_trace = os.path.join(ROOT, "rep-align-pass.csv")
+        _write(replay_trace, motion)
+        alignment = replay.evaluate_alignment(rec, rec_dir, replay_trace)
+        self.assertEqual(alignment["waypoints_source"], "recording.json")
+        self.assertTrue(all(w["ok"] is True for w in alignment["waypoints"]))
+        self.assertTrue(alignment["marks"][0]["ok"] is True)
+        by_name = {c.name: c for c in replay.alignment_checks(alignment)}
+        self.assertTrue(by_name["align:path"].ok)
+        self.assertTrue(by_name["align:mark#1"].ok)
+        self.assertIn("within tolerance", by_name["align:path"].detail)
+
+    def test_alignment_drift_fails_and_tolerances_override(self):
+        rec_dir, rec = _recording_dir(
+            "rec-align-drift",
+            trace_text(end=20.0),
+            marks=[{"t": 7.0, "index": 1, "wall": 7.0}],
+            interval=5.0,
+        )
+        replay_trace = os.path.join(ROOT, "rep-align-drift.csv")
+        _write(replay_trace, trace_text(end=20.0, dx=400.0, dyaw_deg=5.0))
+        alignment = replay.evaluate_alignment(
+            rec, rec_dir, replay_trace, max_angle_deg=2.0, max_pos_units=150.0
+        )
+        by_name = {c.name: c for c in replay.alignment_checks(alignment)}
+        self.assertFalse(by_name["align:path"].ok)
+        self.assertIn("out of tolerance", by_name["align:path"].detail)
+        self.assertFalse(by_name["align:mark#1"].ok)
+        # A looser per-run tolerance can accept the same drift.
+        loose = replay.evaluate_alignment(
+            rec, rec_dir, replay_trace, max_angle_deg=10.0, max_pos_units=1000.0
+        )
+        self.assertTrue(all(c.ok is True for c in replay.alignment_checks(loose)))
+
+    def test_alignment_late_mark_skipped_and_fallback_waypoints(self):
+        rec_dir, rec = _recording_dir(
+            "rec-align-late",
+            trace_text(end=20.0),
+            marks=[{"t": 30.0, "index": 1, "wall": 30.0}],
+            waypoints=False,
+        )
+        replay_trace = os.path.join(ROOT, "rep-align-late.csv")
+        _write(replay_trace, trace_text(end=20.0))
+        alignment = replay.evaluate_alignment(rec, rec_dir, replay_trace)
+        self.assertEqual(alignment["waypoints_source"], "recorded trace every 10s")
+        self.assertEqual([w["t"] for w in alignment["waypoints"]], [10.0, 20.0])
+        mark = alignment["marks"][0]
+        self.assertIsNone(mark["ok"])
+        self.assertIn("recording trace ends at 20.00s", mark["skipped"])
+        by_name = {c.name: c for c in replay.alignment_checks(alignment)}
+        self.assertTrue(by_name["align:path"].ok)
+        self.assertIsNone(by_name["align:mark#1"].ok)
+        self.assertIn("ends at 20.00s", by_name["align:mark#1"].detail)
+
+        # If the replay trace stops before a covered mark, the mark fails.
+        short_trace = os.path.join(ROOT, "rep-align-short.csv")
+        _write(short_trace, trace_text(end=5.0))
+        short = replay.evaluate_alignment(
+            rec, rec_dir, short_trace, max_angle_deg=2.0, max_pos_units=150.0
+        )
+        # Recording rows exist at 10/20 s but the replay trace ends at 5 s.
+        self.assertTrue(all(w["ok"] is False for w in short["waypoints"]))
+
+    def test_record_and_replay_alignment_end_to_end(self):
+        motion_path = os.path.join(ROOT, "fake-record-motion.csv")
+        _write(motion_path, trace_text(end=12.0))
+        drift_path = os.path.join(ROOT, "fake-drift-motion.csv")
+        _write(drift_path, trace_text(end=12.0, dx=400.0))
+        old_env = os.environ.get("FAKE_MOTION_TRACE")
+        os.environ["FAKE_MOTION_TRACE"] = motion_path
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                rec_out = record.record(
+                    self.cfg, name="selftest-align", save="Save 1", seconds=2
+                )
+            rec_dir = rec_out["dir"]
+            with open(os.path.join(rec_dir, "recording.json"), encoding="utf-8") as fh:
+                saved = json.load(fh)
+            self.assertEqual([w["t"] for w in saved["waypoints"]], [10.0])
+            self.assertIn("motion_trace", saved)
+            self.assertEqual(saved["view_dir"], os.path.join(ROOT, "view"))
+
+            payload = replay.replay(self.cfg, rec_dir)
+            self.assertEqual(payload["result"]["status"], "pass", payload["result"])
+            self.assertEqual(payload["alignment"]["waypoints_source"], "recording.json")
+            names = {c["name"]: c for c in payload["result"]["checks"]}
+            self.assertTrue(names["align:path"]["ok"])
+
+            os.environ["FAKE_MOTION_TRACE"] = drift_path
+            drifted = replay.replay(self.cfg, rec_dir)
+            self.assertEqual(drifted["result"]["status"], "fail")
+            names = {c["name"]: c for c in drifted["result"]["checks"]}
+            self.assertFalse(names["align:path"]["ok"])
+        finally:
+            if old_env is None:
+                os.environ.pop("FAKE_MOTION_TRACE", None)
+            else:
+                os.environ["FAKE_MOTION_TRACE"] = old_env
 
     def test_rmse(self):
         a = os.path.join(ROOT, "a.png")

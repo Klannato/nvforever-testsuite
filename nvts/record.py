@@ -17,6 +17,7 @@ import time
 
 from .config import Config
 from .engine import EngineBusy, _engine_version, _new_logs, prepare_home, resolve_save, run_lock
+from .trace import read_trace, sample_waypoints
 from .view import ensure_view
 
 # Log prefix: 2026-12-23T00:29:42.803920Z  INFO target: message
@@ -225,6 +226,15 @@ def record(
     parsed = parse_rec_log(log_text)
     ready = READY in log_text
 
+    # Sample replay alignment checkpoints now, at recording time, so future
+    # changes to sampling cannot move an old recording's marks.
+    waypoints: list[dict] = []
+    try:
+        trace_rows, _header = read_trace(os.path.join(rec_dir, "motion.csv"))
+        waypoints = sample_waypoints(trace_rows)
+    except (OSError, ValueError):
+        pass
+
     recording = {
         "schema": "nvts.recording/1",
         "name": name,
@@ -248,6 +258,7 @@ def record(
         "axes": parsed["axes"],
         "binds": parsed["binds"],
         "clock": parsed.get("clock"),
+        "waypoints": waypoints,
     }
     from .view import profile_hash
 

@@ -161,7 +161,8 @@ python3 -m nvts record --name "strip-door-crash" --save "Save 2" --seconds 900
   changes, and periodic player movement ticks. The engine writes a per-frame
   pose CSV (`motion.csv`) and periodic screenshots/digests.
 - Everything is written to `<artifacts_dir>/recordings/<stamp>-<name>/`:
-  `checkpoint.nvfsave`, `recording.json`, `motion.csv`, `shots/`, `user_shots/`,
+  `checkpoint.nvfsave`, `recording.json` (including pose `waypoints` sampled
+  every 10 s for replay alignment), `motion.csv`, `shots/`, `user_shots/`,
   `engine.log`.
 
 The recorder code mod lives in `assets/nvf-recorder/` and is copied into the
@@ -189,19 +190,34 @@ The replay loads the checkpoint and translates the recording into
 `NVF_PLAY_TEST_LOOK` / `MOVE` / `KEYS` entries, producing `before-mark`,
 `mark` and `after-mark` screenshots. It evaluates the hard checks and reports:
 
+- **alignment checks**, which are hard pass/fail checks in `result.json`:
+  - `align:path` compares the recorded pose (heading, pitch, eye position) at
+    waypoints sampled from the recording trace against the replay trace. New
+    recordings store these waypoints in `recording.json`; older recordings fall
+    back to sampling their trace at replay time. Default limits are 2° and 150
+    game units; override them with `--max-align-angle DEG` and
+    `--max-align-pos UNITS`,
+  - `align:mark#N` compares the pose at each F10 mark the same way. A mark past
+    the end of the recording trace is reported as **skipped**, not compared
+    against a frozen last row; a replay trace that stops before a covered
+    point fails,
 - an **image distance** (RMSE) to the nearest screenshots from the original
   run (when ImageMagick is available),
-- **pose at the mark** (heading, pitch, eye position) compared with the
-  recording, only when the recording's trace actually covers that time;
-  otherwise it says `skipped` rather than comparing against a frozen last row,
 - **pose samples** spread across the covered trace to show open-loop drift.
+
+A replay that drifts out of tolerance fails, even when the engine exits
+cleanly. The replay captures each press/release pair as a held key, including
+Shift (`rec.shift` is now bound by the recorder) so walking versus running is
+reproduced rather than always using the engine's Always Run default.
 
 A visual verdict on whether the symptom matches still needs a human (or a
 later vision check): the goal is to recreate the situation with evidence, not
 to replay inputs bit-for-bit. Known limits: activation targets are not
 recorded (only the resulting movement, so use `GOTO`/`ACTIVATE` cases for
 those), and only bound inputs listed in `assets/nvf-recorder/main.luau` are
-captured; tool/weapon state comes from the checkpoint save.
+captured; tool/weapon state comes from the checkpoint save. Recordings made
+with an older recorder that did not bind `rec.shift` cannot reproduce a
+walk/run transition and will fail `align:path` if the player changed pace.
 
 ## Bisecting a failing mod list
 
@@ -238,8 +254,8 @@ python3 tests/test_suite.py
 ```
 
 Uses a fake engine and a temporary fake profile to exercise the view builder,
-isolation, checks, recording parser and replay schedule without touching the
-game or the live profile.
+isolation, checks, recording parser, replay schedule, alignment checks and
+walk/run key replay without touching the game or the live profile.
 
 ## Layout
 
@@ -252,7 +268,8 @@ nvts/
   checks.py     pass/fail checks over log + screenshots
   engine.py     launch, isolation, result.json
   record.py     hands-on recording and log/timestamp parser
-  replay.py     trace -> test aids, pose/image comparison
+  trace.py      motion-trace reader and pose waypoint sampler
+  replay.py     trace -> test aids, pose/image comparison, alignment checks
   bisect.py     ddmin over enabled mods
   report.py     batch summary (JSON + Markdown)
   cli.py        python3 -m nvts
