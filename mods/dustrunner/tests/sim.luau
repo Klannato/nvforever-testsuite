@@ -105,8 +105,9 @@ function World:step()
 end
 
 function World:run(seconds, each)
-    local dt = 1 / self.fps
-    for _ = 1, math.floor(seconds * self.fps + 0.5) do
+    for i = 1, math.floor(seconds * self.fps + 0.5) do
+        local dt = 1 / self.fps * (1 + (self.uneven or 0) * math.sin(i * 2.4))
+        self.dt = dt
         -- the script's tick, with the state the last frame left
         self.carry += dt
         if self.moved ~= false or self.carry >= STEP then
@@ -186,6 +187,46 @@ for _, fps in FPS do
         check(near(w:clearance(), 0, 4) and w.max_z < 8, "left the ground by %.1f", w.max_z)
     end)
 end
+
+for _, fps in { 24, 45, 60, 97, 144, 240 } do
+    test(`is drawn without shaking at {fps} fps`, function(check)
+        local w = world({ fps = fps, v = vec(0, 1500, 0), top_speed = 1500 })
+        w.uneven = 0.2
+        w.controls.throttle = 1
+        w:run(1)
+        local glide, last, worst, behind = {}, nil, 0, 0
+        w:run(0.5, function(s) last = Physics.glide(glide, s:state(), s.dt) end)
+        w:run(3, function(s)
+            local now = Physics.glide(glide, s:state(), s.dt)
+            worst = math.max(worst, math.abs(now.y - last.y - s.v.y * s.dt))
+            behind = math.max(behind, (s.x.y - now.y) / (s.v.y * STEP))
+            last = now
+        end)
+        check(worst < 1.5, "jumps by %.1f units", worst)
+        check(behind < 1.1, "is drawn %.1f steps late", behind)
+    end)
+end
+
+test("is drawn where it is, turned as it is, once it stands", function(check)
+    local w = world({ fps = 144, v = vec(0, 300, 0) })
+    w.controls.brake, w.controls.steer = 1, 1
+    local glide, pos, turn = {}, nil, nil
+    w:run(4, function(s) pos, turn = Physics.glide(glide, s:state(), s.dt) end)
+    local off, by = Physics.between(w:state(), pos, turn)
+    check(length(off) < 0.1 and math.abs(by.w) > 0.99999, "%.2f units off, turned to %.5f", length(off), by.w)
+end)
+
+test("moving the model to another pose puts it there", function(check)
+    local q = Physics.turn(Physics.axes({ x = 0.1, y = 0.2, z = 0.3, w = math.sqrt(1 - 0.14) }))
+    local p = Physics.turn(Physics.axes({ x = -0.3, y = 0.1, z = 0.2, w = math.sqrt(1 - 0.14) }))
+    local from = vec(50, -20, 7)
+    local off, by = Physics.between({ pos = record(vec(10, 20, 30)), rot = q }, from, p)
+    local r, f, u = Physics.axes(q)
+    local x, y, z = Physics.axes(by)
+    local want_r, want_f = Physics.axes(p)
+    check(length(vec(10, 20, 30) + r * off.x + f * off.y + u * off.z - from) < 0.01, "is in the wrong place")
+    check(length(r * x.x + f * x.y + u * x.z - want_r) < 0.001 and length(r * y.x + f * y.y + u * y.z - want_f) < 0.001, "is turned the wrong way")
+end)
 
 test("holds on a 25 degree slope", function(check)
     local slope = math.tan(math.rad(25))

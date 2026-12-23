@@ -56,6 +56,8 @@ camera distance, km/h and every key.
 - There is no visible driver: the engine hides the player's body in a vehicle.
 - People are not solid to it. You drive through them, unharmed.
 - The keys do nothing while another window is in front of the game.
+- **Leave the game's Physics rate at 60**, its default. The car's own physics counts
+  on 60 steps a second; at 120 it is slow and wanders off its line.
 
 ## Your own model
 
@@ -118,8 +120,8 @@ repository's licence.
 second, and hands the engine one push a step. Change numbers there, then:
 
 ```bash
-python3 tools/vehicle/simulate.py                    # 32 driving tests in a few seconds, no game
-python3 -m nvts run --layer vehicle                  # five drives in the game
+python3 tools/vehicle/simulate.py                    # 40 driving tests in a few seconds, no game
+python3 -m nvts run --layer vehicle                  # six drives in the game
 ```
 
 `simulate.py` needs [`luau`](https://github.com/luau-lang/luau/releases) on the

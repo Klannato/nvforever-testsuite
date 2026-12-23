@@ -18,7 +18,10 @@ behaviour that shaped them. Two rounds:
 | `l2-testmentats-golden` | pass, golden skipped | two runs of the same cell differ by RMSE 0.0037 (limit 0.02) |
 | `l3-*`: Goodsprings, Primm, Freeside, Boulder City, Strip, Sharecropper Farms | pass | |
 | `l3-megaton`, `l3-vault101` | not run | need TTW; passed in the *first version* |
-| `vehicle-park`, `vehicle-drive`, `vehicle-keys`, `vehicle-indoors`, `vehicle-travel-seated` | pass | 60 fps; the drive covers about 55 m, top speed 49 km/h |
+| `vehicle-park`, `vehicle-drive`, `vehicle-keys`, `vehicle-indoors`, `vehicle-in-and-out`, `vehicle-travel-seated` | pass | the drive covers about 60 m, top speed 52 km/h |
+
+At 60 km/h the car used to shake against the camera by 10 units on average and up
+to 36. Since 2026-12-23 it is 0, at 59 and at 99 fps.
 
 ## Mods, in the game
 

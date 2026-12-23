@@ -442,6 +442,59 @@ function Physics.hold(state, pos, rot, steps)
     return { dv = go - v_now + UP * (GRAVITY * span), dw = turn * rate - w_now }
 end
 
+--- Where to draw the car at this frame's own moment, as an origin and a turn. The engine moves
+--- it in whole steps and draws it where the last one left it, so frames that fall between
+--- steps would show it standing still and then jumping, further the faster it goes. `g` is a
+--- table to keep between frames.
+---
+--- The engine does not say how far it is into the next step, but every frame narrows it down:
+--- with a step it was at least a whole one, without a step it was less.
+function Physics.glide(g, state, dt)
+    local x, q = vec(state.pos.x, state.pos.y, state.pos.z), state.rot
+    if not g.to or length(x - g.to) > 400 then -- new, or put somewhere else
+        g.from, g.to, g.from_turn, g.to_turn, g.steps, g.least, g.most = x, x, q, q, 1, 0, STEP
+        return x, q
+    end
+    g.least += dt
+    g.most += dt
+    local last = g.to_turn
+    if x ~= g.to or q.x ~= last.x or q.y ~= last.y or q.z ~= last.z or q.w ~= last.w then
+        local fewest, most = math.max(1, math.floor(g.least / STEP)), math.max(1, math.floor(g.most / STEP))
+        local speed = length(vec(state.linear_vel.x, state.linear_vel.y, state.linear_vel.z))
+        local steps = clamp(math.floor(length(x - g.to) / math.max(speed * STEP, 0.01) + 0.5), fewest, most)
+        g.least -= steps * STEP
+        g.most -= steps * STEP
+        g.from, g.from_turn, g.to, g.to_turn, g.steps = g.to, last, x, q, steps
+    elseif g.least >= STEP then -- at rest
+        g.from, g.from_turn = g.to, last
+    end
+    g.least, g.most = math.max(g.least, 0), math.min(g.most, STEP)
+    if g.least > g.most then
+        g.least, g.most = 0, STEP
+    end
+    local part = (g.steps - 1 + (g.least + g.most) / 2 / STEP) / g.steps
+    local a, b = g.from_turn, g.to_turn
+    local far = if a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w < 0 then -part else part
+    local near = 1 - part
+    local tx, ty, tz, tw = a.x * near + b.x * far, a.y * near + b.y * far, a.z * near + b.z * far, a.w * near + b.w * far
+    local n = 1 / math.sqrt(tx * tx + ty * ty + tz * tz + tw * tw)
+    return g.from + (g.to - g.from) * part, { x = tx * n, y = ty * n, z = tz * n, w = tw * n }
+end
+
+--- What moves something from the engine's pose of the car to another: an offset and a turn, in
+--- the car's own space.
+function Physics.between(state, pos, turn)
+    local r, f, u = axes(state.rot)
+    local off = pos - vec(state.pos.x, state.pos.y, state.pos.z)
+    local a, b = state.rot, turn
+    return vec(dot(off, r), dot(off, f), dot(off, u)), {
+        x = a.w * b.x - a.x * b.w - a.y * b.z + a.z * b.y,
+        y = a.w * b.y + a.x * b.z - a.y * b.w - a.z * b.x,
+        z = a.w * b.z - a.x * b.y + a.y * b.x - a.z * b.w,
+        w = a.w * b.w + a.x * b.x + a.y * b.y + a.z * b.z,
+    }
+end
+
 --- Hand a step's changes of speed and spin to the engine.
 function Physics.apply(handle, change)
     local force = change.dv * (Physics.MASS / 70 / STEP)

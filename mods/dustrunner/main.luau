@@ -103,7 +103,14 @@ end
 local function show_model(shown)
     local size = if shown then 1 else 0.001
     vehicles.set_part_transform(car.handle, "car", { x = 0, y = 0, z = -origin_height }, nil, { x = size, y = size, z = size })
-    car.shown = shown
+    car.shown, car.drawn = shown, nil
+end
+
+--- Draw the model at a pose (an origin and a turn) that is not quite the engine's.
+local function draw_at(state, pose)
+    local off, turn = Physics.between(state, pose.pos, pose.turn)
+    local _, _, up = Physics.axes(turn)
+    vehicles.set_part_transform(car.handle, "car", table_of(off - up * origin_height), turn)
 end
 
 local function put(pos, turn, world): boolean
@@ -115,7 +122,7 @@ local function put(pos, turn, world): boolean
     car = {
         handle = handle, mode = "loose", world = world, home = pos, home_turn = turn, still = 0, upset = 0,
         carry = 0, last = nil, waited = 0, dust = {}, controls = { throttle = 0, steer = 0, brake = 1, handbrake = true },
-        travelled = 0, clearance = 0, highest = 0, top = 0, knocks = 0,
+        travelled = 0, clearance = 0, highest = 0, top = 0, knocks = 0, glide = {}, astray = 0,
     }
     show_model(true)
     remember()
@@ -280,7 +287,7 @@ end
 local AMBER = { r = 1, g = 0.76, b = 0.3, a = 1 }
 
 local function near(): boolean
-    if not car or not car.shown or seated then
+    if not car or not car.shown or car.astray > 0 or seated then
         return false
     end
     local right, ahead, up = Physics.axes(car.home_turn)
@@ -318,7 +325,7 @@ local function set_seated(now)
 end
 
 local function enter(from_anywhere): boolean
-    if seated or not car or not car.shown or not (from_anywhere or near()) then
+    if seated or not car or not car.shown or car.astray > 0 or not (from_anywhere or near()) then
         return false
     end
     if not vehicles.mount_actor(car.handle, 0, PLAYER) then
@@ -382,11 +389,29 @@ local function read_controls(state)
 end
 
 local stalled = 0 -- how many frames in a row went by with the game's clock standing still
+local deaf = false -- not asking for movement-tick, during a loading screen
 
 --- Set the car down where it last stood well.
 local function rescue(why)
     log.info(CAR.id .. ": " .. why .. "; back to where it last stood")
     car.mode, car.anchor, car.anchor_turn, car.upset = "fly", car.good or car.home, car.good_turn or car.home_turn, 0
+end
+
+--- Make the car anew where it should be. It loses what is in its trunk.
+local function replace()
+    local pos, turn, world, board, lights = car.anchor, car.anchor_turn, car.world, seated, car.lights
+    log.info(CAR.id .. ": stuck below the ground; put back")
+    if car.trunk_used then
+        tell("The " .. CAR.name .. " got stuck and had to be replaced. What was in its trunk is lost.")
+    end
+    if seated then
+        vehicles.dismount_actor(car.handle, PLAYER)
+        set_seated(false)
+    end
+    remove()
+    if put(pos, turn, world) then
+        car.board, car.lights = board, lights
+    end
 end
 
 local function drive_step(state, steps)
@@ -438,6 +463,13 @@ local function drive_step(state, steps)
         Physics.apply(car.handle, Physics.hold(state, car.anchor, car.anchor_turn, steps))
         car.speed, car.on, car.slip, car.upright = 0, 4, 0, 1
         local off = length(car.anchor - pos)
+        -- It drops during a loading screen, and the ground that comes back above it is solid
+        -- from below. With things in the trunk and nobody on board, leave that to the player.
+        car.astray = if off > 150 and not car.away then car.astray + span else 0
+        if car.astray > 1.5 and (seated or not car.trunk_used) then
+            replace()
+            return
+        end
         if car.mode ~= "parked" then
             car.upset += span
             if (off < 4 and car.upset > 0.7) or car.upset > 6 then
@@ -478,6 +510,10 @@ local function tick(dt)
     clock += dt
     local loaded = stalled > 5
     stalled = 0
+    if deaf then
+        deaf = false
+        events_v02.subscribe("movement-tick")
+    end
     if search then
         look_for_spot()
     end
@@ -529,7 +565,11 @@ local function tick(dt)
         elseif car.mode == "loose" then
             car.home, car.home_turn = vec(now.x, now.y, now.z), state.rot
         end
+        local this = car
         drive_step(state, steps)
+        if car ~= this then
+            return
+        end
     end
 
     -- How high it is over the ground, and how much room the camera has.
@@ -679,8 +719,15 @@ local function show(dt)
     if not state then
         return
     end
-    local right, ahead, up = Physics.axes(state.rot)
-    local centre = vec(state.pos.x, state.pos.y, state.pos.z) - up * LIFT
+    -- The engine has placed this frame's camera already, from what it was told a frame ago. So
+    -- the car is drawn where it was then too, or it would shake in the picture at speed.
+    local pos, turn = Physics.glide(car.glide, state, dt)
+    local now = { pos = pos, turn = turn }
+    local drawn = car.drawn or now
+    car.drawn = now
+    draw_at(state, drawn)
+    local right, ahead, up = Physics.axes(drawn.turn)
+    local centre = drawn.pos - up * LIFT
     if car.mode ~= "parked" then
         pose_parts()
     end
@@ -690,7 +737,8 @@ local function show(dt)
         for _, name in HELD do
             input.consume_control(name)
         end
-        follow(centre, ahead, dt)
+        local _, next_ahead, next_up = Physics.axes(turn)
+        follow(pos - next_up * LIFT, next_ahead, dt)
         dashboard()
         if engine_sound then
             local revs = clamp(math.abs(car.speed or 0) / settings.top_speed, 0, 1)
@@ -839,11 +887,16 @@ local ON_KEY = {
 function on_event_v02(kind, data)
     if kind == "movement-tick" then
         -- These keep coming on a loading screen, where the clock stands still and 0.10.1
-        -- does not refill a script's budget: working through a long one stops the mod.
+        -- does not refill a script's budget. Just hearing some 400 of them uses it up and stops
+        -- the mod, so it stops listening until the clock moves again.
         if data.actor ~= PLAYER then
             return
         elseif not ticked then
             stalled += 1
+            if stalled > 30 and not deaf then
+                deaf = true
+                events_v02.unsubscribe("movement-tick")
+            end
             return
         end
         ticked = false

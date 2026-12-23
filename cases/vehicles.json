@@ -123,7 +123,37 @@
         "exited_normally",
         "log_re:got in",
         "log_peak:top=(\\d+)kmh >= 25",
-        "log_re:status loose seated=1",
+        "log_re:status loose seated=1 .*upright=(0\\.9|1).* at=-?\\d+,-?\\d+,8\\d\\d\\d",
+        "not_blank:driving.png"
+      ]
+    },
+    {
+      "id": "vehicle-in-and-out",
+      "layer": "vehicle",
+      "description": "In through a door and straight out again. The car has dropped below the ground both times and has to be back on it, ready to drive.",
+      "world": "engine",
+      "codemods": ["{repo}/mods/dustrunner"],
+      "args": ["--play", "--cell", "Goodsprings", "--pos=-68375,4800,8700"],
+      "seconds": 32,
+      "console": [
+        {"t": 11, "line": "Dust_Spawn"},
+        {"t": 14, "line": "coc GSProspectorSaloonInterior"},
+        {"t": 14.2, "line": "coc Goodsprings"},
+        {"t": 22, "line": "Dust_Status"},
+        {"t": 24, "line": "Dust_Enter"},
+        {"t": 25, "line": "Dust_Drive 1 0 3"},
+        {"t": 28.5, "line": "Dust_Status"}
+      ],
+      "shots": ["27.5:driving.png"],
+      "checks": [
+        "exit_ok",
+        "no_errors",
+        "no_panic",
+        "no_script_errors",
+        "exited_normally",
+        "log_re:got in",
+        "log_peak:top=(\\d+)kmh >= 25",
+        "log_re:status loose seated=1 .*upright=(0\\.9|1).* at=-?\\d+,-?\\d+,8\\d\\d\\d",
         "not_blank:driving.png"
       ]
     },

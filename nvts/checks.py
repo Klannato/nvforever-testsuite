@@ -23,7 +23,10 @@ PANIC_RE = re.compile(r"panicked at |^thread '.*' panicked", re.MULTILINE)
 EXIT_OK_RE = re.compile(r"the game exited normally|exit: tail done, code 0\b")
 RUN_RE = re.compile(r"run finished after ([0-9.]+)s\b.*?\(([0-9.]+) per second\)")
 SCRIPTS_RE = re.compile(r"scripts: (\d+) frames.*?unhandled calls (\d+), stubbed (\d+)")
-SCRIPT_ERROR_RE = re.compile(r"\bscript error in |\berror in script\b", re.IGNORECASE)
+# A mistake in a code mod's own script is only a warning: that call is lost, the mod goes on.
+SCRIPT_ERROR_RE = re.compile(
+    r"\bscript error in |\berror in script\b|\bcodemod\[[^\]]+\]: (?:runtime error|init failed)\b", re.IGNORECASE
+)
 # A code mod that fails is switched off and the game plays on, so the run still exits 0.
 CODEMOD_RE = re.compile(r"\bcodemod\[[^\]]+\]")
 PEAK_RE = re.compile(r"(.+?)\s*(>=|<=)\s*(-?[0-9.]+)")

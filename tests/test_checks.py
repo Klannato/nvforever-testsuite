@@ -76,6 +76,7 @@ class CheckTests(SuiteTest):
             self.fails("script_errors_max:0", CLEAN + line)
             self.passes("script_errors_max:1", CLEAN + line)
         self.fails("no_script_errors", CLEAN + f"{T} WARN x: script error in MyQuest\n")
+        self.fails("no_script_errors", CLEAN + f'{T} WARN x: codemod[a]: runtime error: [string "main.luau"]:573: attempt to index nil\n')
         self.passes("no_script_errors", CLEAN + f"{T} INFO x: codemod[a]: ready\n{T}ERROR nif: broken\n")
 
     def test_panics_are_found_wherever_they_land(self):
