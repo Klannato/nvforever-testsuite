@@ -247,6 +247,13 @@ Artifacts are large; they are never committed (`artifacts/`, `view/` and
 `required_mount` so a disconnected drive fails loudly rather than silently
 writing elsewhere.
 
+## Agent skill
+
+An OpenCode skill for working with this repository is included at
+`.opencode/skills/nvts-testsuite/SKILL.md`. It is discovered automatically when
+the repository is opened in OpenCode; for other projects or a global install,
+copy that folder into `~/.config/opencode/skills/`.
+
 ## Self-test
 
 ```bash
@@ -275,6 +282,7 @@ nvts/
   cli.py        python3 -m nvts
 cases/          example L0-L3 cases
 assets/nvf-recorder/  recorder code mod
+.opencode/skills/     agent skill for using the suite
 docs/verified.md      what has been verified on NVForever 0.10.1
 tests/          harness self-test
 ```
