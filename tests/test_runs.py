@@ -88,6 +88,54 @@ class RunTests(SuiteTest):
         self.assertEqual(self.run_case(requires_plugins=["Fallout3.esm"]).status, "skip")
         self.assertEqual(self.run_case(requires_plugins=["moda.esm"]).status, "pass")
 
+    def test_a_case_for_something_that_is_not_here_is_skipped(self):
+        result = self.run_case(requires_paths=["{cases_dir}/none"], codemods=["{cases_dir}/none"])
+        self.assertEqual(result.status, "skip")
+        self.assertIn("none, which is not there", result.meta["skip_reason"])
+        self.assertEqual(self.run_case(requires_paths=[self.path("engine")]).status, "pass")
+
+    def test_settings_of_a_case(self):
+        result = self.run_case(ini={"Controls": {"Input Device": "Controller", "Automatic Input Switching": 0}})
+        with open(os.path.join(result.home, "NVForever.ini"), encoding="utf-8") as fh:
+            self.assertEqual(engine.ini_section(fh.read(), "Controls"),
+                             {"Input Device": "Controller", "Automatic Input Switching": "0"})
+        self.assertNotIn("Controller", self.read("profile/NVForever/NVForever.ini"))
+
+    def test_an_aid_the_engine_cannot_read(self):
+        """It would press nothing at all, and the case would still pass."""
+        refused = '2026-01-01T00:00:02Z  WARN nvf_play::test_aid: NVF_PLAY_TEST_KEYS: "f77": unknown key "f77"'
+        result = self.run_case(aids={"NVF_PLAY_TEST_KEYS": "1:w,2:f77"}, env={"FAKE_LOG": refused}, checks=["exit_ok"])
+        self.assertEqual(result.status, "error")
+        self.assertIn('unknown key "f77"', result.error)
+        self.assertEqual(self.run_case(env={"FAKE_LOG": refused}).status, "pass")  # not this case's
+
+    def test_a_run_that_was_too_slow_proves_nothing(self):
+        def line(text, late=""):
+            return f"2026-01-01T00:00:02Z  INFO nvf_play::console: test aid NVF_PLAY_TEST_CONSOLE: {text}{late}"
+
+        case = {"console": [{"t": 1, "line": "coc Inside"}, {"t": 3, "line": "Go"}], "checks": ["exit_ok", "log_re:gone"]}
+        for log, status in (
+            (line("coc Inside"), "inconclusive"),
+            (line("coc Inside") + "\n" + line("Go", " (20.22 s late: the last line was still being answered)"), "inconclusive"),
+            (line("coc Inside") + "\n" + line("Go"), "fail"),
+            (line("coc Inside") + "\n" + line("Go") + "\nit is gone", "pass"),
+        ):
+            self.assertEqual(self.run_case(case, env={"FAKE_LOG": log}).status, status, log)
+        # What did go wrong is still wrong.
+        self.assertEqual(self.run_case(case, env={"FAKE_LOG": line("coc Inside"), "FAKE_EXIT": "1"}).status, "fail")
+
+    def test_shaders_are_compiled_once(self):
+        kept = self.path("artifacts/shader-cache")
+        os.makedirs(kept)
+        self.write("artifacts/shader-cache/shaders.bin", "compiled")
+        seen = self.seen(self.run_case())
+        self.assertEqual(seen["shaders"], ["shaders.bin"])
+        self.assertEqual(os.listdir(kept), ["shaders.bin"])
+        # They may be why a run ended badly.
+        result = self.run_case(env={"FAKE_EXIT": "1"})
+        self.assertFalse(os.path.exists(kept))
+        self.assertEqual(self.seen(self.run_case())["shaders"], [])
+
     def test_loading_a_save(self):
         argv = self.seen(self.run_case(load="Save 1"))["argv"]
         self.assertEqual(argv[argv.index("--load") + 1], os.path.join(self.cfg.live_saves_dir, "Save 1.nvfsave"))
@@ -112,8 +160,8 @@ class HomeTests(SuiteTest):
         self.assertEqual(meta["codemods_enabled"], ["mine", "extra", "nvf-recorder"])
         ini = self.read("home/codemods.ini")
         self.assertEqual(engine.ini_section(ini, "mine"), {"speed": "9"})
-        self.assertEqual(engine.ini_section(ini, "nvf-recorder"), {"mark_key": "F10", "stop_key": "F11"})
-        self.assertEqual(meta["codemods_permissions"]["nvf-recorder"], "config, events, game.read, input.bind")
+        self.assertEqual(engine.ini_section(ini, "nvf-recorder"), {"mark_key": "F12", "stop_key": "F11"})
+        self.assertEqual(meta["codemods_permissions"]["nvf-recorder"], "config, events, game.read, game.write, input.bind")
         self.assertTrue(os.path.isfile(self.path("home/codemods/mine/codemod.toml")))
         self.assertEqual(os.listdir(self.path("home/saves")), [])
         self.assertNotIn("extra", self.read("profile/NVForever/codemods.ini"))

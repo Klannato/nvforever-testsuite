@@ -6,6 +6,7 @@
       "description": "The car is put down beside a fence in Goodsprings: level, on four wheels, and still there six seconds later.",
       "world": "engine",
       "codemods": ["{repo}/mods/dustrunner"],
+      "requires_paths": ["{repo}/mods/dustrunner"],
       "args": ["--play", "--cell", "Goodsprings", "--pos=-68375,4800,8700"],
       "seconds": 21,
       "console": [
@@ -30,11 +31,12 @@
     {
       "id": "vehicle-drive",
       "layer": "vehicle",
-      "description": "Six seconds of full throttle and three of full lock on a dry lake. It must cover ground and stay on it: 0.10.1 sends a vehicle that leans on its own hit box into the sky.",
+      "description": "Six seconds of full throttle, three of full lock and the handbrake on a dry lake. It must cover ground and stay on it: 0.10.1 sends a vehicle that leans on its own hit box into the sky.",
       "world": "engine",
       "codemods": ["{repo}/mods/dustrunner"],
+      "requires_paths": ["{repo}/mods/dustrunner"],
       "args": ["--play", "--cell", "IvanpahDryLake"],
-      "seconds": 29,
+      "seconds": 38,
       "console": [
         {"t": 10, "line": "tgm"},
         {"t": 11, "line": "Dust_Spawn"},
@@ -43,10 +45,11 @@
         {"t": 20.2, "line": "Dust_Status"},
         {"t": 20.4, "line": "Dust_Drive 1 1 3"},
         {"t": 24, "line": "Dust_Status"},
-        {"t": 25.5, "line": "Dust_Exit"},
-        {"t": 27.5, "line": "Dust_Status"}
+        {"t": 24.3, "line": "Dust_Drive 0 0 3 1"},
+        {"t": 28.5, "line": "Dust_Exit"},
+        {"t": 36, "line": "Dust_Status"}
       ],
-      "shots": ["13:parked.png", "18:driving.png", "22.5:turning.png", "28:left.png"],
+      "shots": ["13:parked.png", "18:driving.png", "22.5:turning.png", "37:left.png"],
       "checks": [
         "exit_ok",
         "no_errors",
@@ -69,6 +72,7 @@
       "notes": "Leave the game window in front: 0.10.1 gives code mods no keys while another window has the focus. Keys pressed in the first 14 s or so are lost to the message boxes a new game opens.",
       "world": "engine",
       "codemods": ["{repo}/mods/dustrunner"],
+      "requires_paths": ["{repo}/mods/dustrunner"],
       "args": ["--play", "--cell", "IvanpahDryLake"],
       "seconds": 41,
       "aids": {"NVF_PLAY_TEST_KEYS": "16:b,19:e,21:w:5,23:d:1,26.5:space:1.5,29:s:2,32:l,34:g,36:esc,37.5:e"},
@@ -96,25 +100,61 @@
       ]
     },
     {
+      "id": "vehicle-pad",
+      "layer": "vehicle",
+      "description": "vehicle-keys on a controller: call, get in, throttle, steer with the stick, handbrake, reverse, lights, trunk, get out.",
+      "notes": "Needs no controller: the engine's key aid presses one that is not there. Leave the game window in front, as for vehicle-keys.",
+      "world": "engine",
+      "codemods": ["{repo}/mods/dustrunner"],
+      "requires_paths": ["{repo}/mods/dustrunner"],
+      "ini": {"Controls": {"Input Device": "Controller", "Automatic Input Switching": 0}},
+      "args": ["--play", "--cell", "IvanpahDryLake"],
+      "seconds": 41,
+      "aids": {"NVF_PLAY_TEST_KEYS": "16:pad-D-Pad Down,19:pad-Y,21:pad-RT:5,23:pad-Left Stick Right:1,26.5:pad-A:1.5,29:pad-LT:2,32:pad-D-Pad Left,34:pad-X,36:pad-B,37.5:pad-Y"},
+      "console": [
+        {"t": 10, "line": "tgm"},
+        {"t": 18, "line": "Dust_Status"},
+        {"t": 26, "line": "Dust_Status"},
+        {"t": 39.5, "line": "Dust_Status"}
+      ],
+      "shots": ["18.7:prompt.png", "20.5:seated.png", "25:driving.png", "35:trunk.png"],
+      "checks": [
+        "exit_ok",
+        "no_errors",
+        "no_panic",
+        "no_script_errors",
+        "exited_normally",
+        "log_re:got in",
+        "log_re:got out",
+        "log_peak:top=(\\d+)kmh >= 40",
+        "log_peak:travelled=(\\d+)m >= 30",
+        "log_peak:highest=(-?\\d+) <= 250",
+        "log_re:status parked seated=0 .*wheels=4",
+        "not_blank:driving.png",
+        "not_blank:trunk.png"
+      ]
+    },
+    {
       "id": "vehicle-indoors",
       "layer": "vehicle",
       "description": "The car waits outside while the player is in the saloon, and can be driven afterwards.",
       "notes": "While a loading screen is up, 0.10.1 lets vehicles fall and does not refill a mod's time budget.",
       "world": "engine",
       "codemods": ["{repo}/mods/dustrunner"],
+      "requires_paths": ["{repo}/mods/dustrunner"],
       "args": ["--play", "--cell", "Goodsprings", "--pos=-68375,4800,8700"],
-      "seconds": 38,
+      "seconds": 55,
       "console": [
         {"t": 11, "line": "Dust_Spawn"},
         {"t": 14, "line": "coc GSProspectorSaloonInterior"},
-        {"t": 21, "line": "Dust_Status"},
-        {"t": 23, "line": "coc Goodsprings"},
-        {"t": 31, "line": "Dust_Status"},
-        {"t": 32, "line": "Dust_Enter"},
-        {"t": 33, "line": "Dust_Drive 1 0 3"},
-        {"t": 36.5, "line": "Dust_Status"}
+        {"t": 29, "line": "Dust_Status"},
+        {"t": 31, "line": "coc Goodsprings"},
+        {"t": 46, "line": "Dust_Status"},
+        {"t": 47, "line": "Dust_Enter"},
+        {"t": 48, "line": "Dust_Drive 1 0 3"},
+        {"t": 51.5, "line": "Dust_Status"}
       ],
-      "shots": ["20:indoors.png", "35:driving.png"],
+      "shots": ["28:indoors.png", "50:driving.png"],
       "checks": [
         "exit_ok",
         "no_errors",
@@ -133,18 +173,19 @@
       "description": "In through a door and straight out again. The car has dropped below the ground both times and has to be back on it, ready to drive.",
       "world": "engine",
       "codemods": ["{repo}/mods/dustrunner"],
+      "requires_paths": ["{repo}/mods/dustrunner"],
       "args": ["--play", "--cell", "Goodsprings", "--pos=-68375,4800,8700"],
-      "seconds": 32,
+      "seconds": 46,
       "console": [
         {"t": 11, "line": "Dust_Spawn"},
         {"t": 14, "line": "coc GSProspectorSaloonInterior"},
         {"t": 14.2, "line": "coc Goodsprings"},
-        {"t": 22, "line": "Dust_Status"},
-        {"t": 24, "line": "Dust_Enter"},
-        {"t": 25, "line": "Dust_Drive 1 0 3"},
-        {"t": 28.5, "line": "Dust_Status"}
+        {"t": 34, "line": "Dust_Status"},
+        {"t": 36, "line": "Dust_Enter"},
+        {"t": 37, "line": "Dust_Drive 1 0 3"},
+        {"t": 40.5, "line": "Dust_Status"}
       ],
-      "shots": ["27.5:driving.png"],
+      "shots": ["39.5:driving.png"],
       "checks": [
         "exit_ok",
         "no_errors",
@@ -163,19 +204,20 @@
       "description": "A trip that starts from the driver's seat ends where the car last stood, not under the ground.",
       "world": "engine",
       "codemods": ["{repo}/mods/dustrunner"],
+      "requires_paths": ["{repo}/mods/dustrunner"],
       "args": ["--play", "--cell", "Goodsprings", "--pos=-68375,4800,8700"],
-      "seconds": 36,
+      "seconds": 46,
       "console": [
         {"t": 11, "line": "Dust_Spawn"},
         {"t": 13.5, "line": "Dust_Enter"},
         {"t": 14, "line": "Dust_Drive 1 0 2"},
         {"t": 18, "line": "coc ElDoradoDryLake"},
-        {"t": 27, "line": "Dust_Status"},
-        {"t": 29, "line": "Dust_Drive 1 0 2"},
-        {"t": 32, "line": "Dust_Status"},
-        {"t": 34, "line": "Dust_Status"}
+        {"t": 36, "line": "Dust_Status"},
+        {"t": 38, "line": "Dust_Drive 1 0 2"},
+        {"t": 41, "line": "Dust_Status"},
+        {"t": 43, "line": "Dust_Status"}
       ],
-      "shots": ["28:after.png"],
+      "shots": ["37:after.png"],
       "checks": [
         "exit_ok",
         "no_errors",

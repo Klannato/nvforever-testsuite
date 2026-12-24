@@ -32,6 +32,11 @@ CODEMOD_RE = re.compile(r"\bcodemod\[[^\]]+\]")
 PEAK_RE = re.compile(r"(.+?)\s*(>=|<=)\s*(-?[0-9.]+)")
 FLATNESS_RE = re.compile(r"test aid: (.+?): ([0-9.]+) % of the view is one colour")
 
+CONSOLE_RE = re.compile(r"test aid NVF_PLAY_TEST_CONSOLE: (.+?)(?: \((\d+\.\d+) s late: [^)]*\))?$", re.MULTILINE)
+# Checks for something to have happened, which a run that was too slow says nothing about.
+WAITING = {"log_re", "log_peak", "shot", "not_blank", "golden", "file"}
+LATE_S = 2.0
+
 DEFAULT_CHECKS = ["exit_ok", "no_errors", "no_panic", "exited_normally"]
 DEFAULT_GOLDEN_RMSE = 0.05
 DEFAULT_BLANK_PERCENT = 98.0
@@ -321,6 +326,21 @@ def parse(spec: str) -> Check:
     raise CheckError(f"unknown check {spec!r} (known: {known})")
 
 
+def waits(spec: str) -> bool:
+    return spec.partition(":")[0] in WAITING
+
+
+def _late(case: dict, log: str) -> str | None:
+    """Console lines that came late or never: the case's own timetable did not hold."""
+    want = [str(entry["line"]) for entry in case.get("console") or []]
+    ran = {m.group(1).strip(): float(m.group(2) or 0) for m in CONSOLE_RE.finditer(log)}
+    never = [line for line in want if line.strip() not in ran]
+    if never and ran:
+        return f"the run ended before {never[0]!r}"
+    late = max(((ran[l.strip()], l) for l in want if l.strip() in ran), default=(0.0, ""))
+    return f"{late[1]!r} came {late[0]:.0f} s late" if late[0] > LATE_S else None
+
+
 def shots_named(spec: str) -> str | None:
     """The screenshot a check needs, so a case can be checked for asking for it."""
     name, _, arg = spec.strip().partition(":")
@@ -355,6 +375,8 @@ def evaluate(cfg: Config, case: dict, result) -> None:
     meta["script_errors"] = len(ev.script_errors())
     meta["crash_reports"] = ev.crash_reports
     meta["log_bytes"] = len(ev.log)
+    if late := _late(case, ev.log):
+        meta["late"] = late
 
     from .engine import CheckResult
 

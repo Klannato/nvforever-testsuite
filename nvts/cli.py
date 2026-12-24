@@ -13,10 +13,11 @@ from . import record as record_mod, replay as replay_mod, report, storage
 from .cases import CaseError, load_cases
 from .config import Config, ConfigError, dump_config, load_config
 from .engine import (
-    CodeModError, EngineBusy, _stop, base_command, base_env, engine_version, read_codemod, resolve_save, run_case,
+    CodeModError, EngineBusy, _stop, base_command, base_env, engine_version, missing, read_codemod, resolve_save,
+    run_case,
 )
 from .lock import run_lock
-from .trace import RecordingError
+from .timeline import RecordingError
 from .view import ViewError, build_view, enabled_mods, ensure_view, resolve_template, view_is_fresh, view_manifest
 
 EXIT_CODES = "exit codes: 0 all passed, 1 something failed, 2 bad configuration or arguments, 3 another run is active"
@@ -30,6 +31,24 @@ def _add_common(p: argparse.ArgumentParser) -> None:
     p.add_argument("--view-dir")
     p.add_argument("--artifacts-dir")
     p.add_argument("--tmp-dir")
+
+
+def _add_codemod(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--codemod", action="append", metavar="FOLDER",
+                   help="also load this code mod, switched on and approved (repeatable)")
+
+
+def _add_failure(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--bisect", action="store_true", help="bisect mods on failure")
+    p.add_argument("--quiet", action="store_true")
+    p.add_argument("--stop-on-fail", action="store_true")
+
+
+def _add_align(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--max-align-angle", type=float, default=replay_mod.MAX_ANGLE, metavar="DEG",
+                   help="how far the replay may look away from the recording (default %(default)g)")
+    p.add_argument("--max-align-pos", type=float, default=replay_mod.MAX_UNITS, metavar="UNITS",
+                   help="how far the replay may stand from the recording (default %(default)g)")
 
 
 def _add_no_mods(p: argparse.ArgumentParser) -> None:
@@ -125,7 +144,13 @@ def cmd_check(args) -> int:
 
     from .cases import expand
 
-    folders = {cfg.recorder_dir} | {expand(cfg, f) for c in cases for f in c.get("codemods") or []}
+    skipped: dict[str, list[str]] = {}
+    for c in cases:
+        if reason := missing(cfg, c):
+            skipped.setdefault(reason, []).append(c["id"])
+    for reason, ids in skipped.items():
+        item("cases to skip", None, f"{len(ids)} ({ids[0]} ...): {reason}" if len(ids) > 1 else f"{ids[0]}: {reason}")
+    folders = {cfg.recorder_dir} | {expand(cfg, f) for c in cases if not missing(cfg, c) for f in c.get("codemods") or []}
     for folder in sorted(folders):
         try:
             mod_id, _permissions = read_codemod(folder)
@@ -193,16 +218,14 @@ def _run_with_retries(cfg: Config, case: dict, view: str | None, quiet: bool, co
         print(f"  {result.describe()}", flush=True)
         if result.status == "skip":
             print(f"    skipped: {result.meta['skip_reason']}")
-        if result.status != "fail" or len(failed) >= cfg.retries:
+        if result.status not in ("fail", "inconclusive") or len(failed) >= cfg.retries:
             return result
         failed.append(result.run_dir)
         print(f"    retry {len(failed)}/{cfg.retries}", flush=True)
 
 
-def cmd_run(args) -> int:
-    cfg = _cfg(args)
-    storage.ensure_storage(cfg)
-    cases = load_cases(cfg, layers=args.layer, only=args.case)
+def _run_batch(cfg: Config, cases: list[dict], args, title: str) -> tuple[int, list]:
+    """Run cases with retries and bisection, write the batch report; (exit code, results)."""
     extra_mods = [os.path.abspath(f) for f in args.codemod or []]
     for folder in extra_mods:
         read_codemod(folder)  # a wrong folder stops here, not in the first case
@@ -239,12 +262,19 @@ def cmd_run(args) -> int:
             batch = report.write_report(cfg, results, {
                 "view": view,
                 "engine": engine_version(cfg),
-                "layers": ", ".join(args.layer or []) or "all",
+                "layers": title,
                 "code mods added": ", ".join(extra_mods),
                 "not run": f"{left} case(s): {stopped}" if left else None,
             })
             print(f"\n{report.headline(results)}; report: {os.path.join(batch, 'summary.md')}")
-    return 1 if any(r.status in ("fail", "error") for r in results) else 0
+    return int(any(r.status not in ("pass", "skip") for r in results)), results
+
+
+def cmd_run(args) -> int:
+    cfg = _cfg(args)
+    storage.ensure_storage(cfg)
+    cases = load_cases(cfg, layers=args.layer, only=args.case)
+    return _run_batch(cfg, cases, args, ", ".join(args.layer or []) or "all")[0]
 
 
 def cmd_record(args) -> int:
@@ -254,39 +284,71 @@ def cmd_record(args) -> int:
         cfg,
         name=args.name,
         save=args.save,
-        cell=getattr(args, "cell", None),
+        cell=args.cell,
         seconds=args.seconds,
-        notes=args.notes or "",
-        interval=args.interval,
+        notes=args.notes,
         no_mods=args.no_mods,
+        codemods=args.codemod,
     )
-    return 0 if out["usable"] else 1
+    if not out["usable"]:
+        return 1
+    if args.replay:
+        return _replay(cfg, out["dir"], args)
+    print(f"next: python -m nvts replay \"{out['dir']}\"")
+    return 0
+
+
+def _replay(cfg: Config, recording: str, args) -> int:
+    rec, _timeline, folder = record_mod.load_recording(recording)
+    case = {
+        "id": f"replay-{record_mod.slug(rec.get('name') or 'recording')}",
+        "layer": "R",
+        "recording": folder,
+        "world": "view" if rec.get("mods") else "engine",
+        "align": {"units": args.max_align_pos, "degrees": args.max_align_angle},
+    }
+    code, results = _run_batch(cfg, [case], args, "replay")
+    for result in results:
+        _say_replay(result)
+    return code
+
+
+def _say_replay(result) -> None:
+    for c in result.checks:
+        if c.name.startswith("align:"):
+            print(f"  {c.name}: {'pass' if c.ok else 'skip' if c.ok is None else 'FAIL'}  {c.detail}")
+    found = result.meta.get("replay")
+    if not found:
+        return
+    for text in found["symptoms"]:
+        print(f"  {text}")
+    if found["steered"]:
+        print("  note: put back on the recorded places on the way; the keys alone got lost")
+    for text in found["warnings"]:
+        print(f"  note: {text}")
+    for p in found["pictures"]:
+        print(f"  mark {p['mark']}: " + (f"RMSE {p['rmse']:.4f} against the recorded screenshot" if "rmse" in p
+                                          else p["error"]))
+    if not found["same_mods"]:
+        print("  note: the mod list changed since the recording")
+    shot = result.shots.get("mark.png")
+    if shot and os.path.isfile(shot):
+        print(f"  look at {shot}")
 
 
 def cmd_replay(args) -> int:
     cfg = _cfg(args)
     storage.ensure_storage(cfg)
-    payload = replay_mod.replay(
-        cfg,
-        args.recording,
-        no_mods=args.no_mods,
-        max_angle_deg=args.max_align_angle,
-        max_pos_units=args.max_align_pos,
-    )
-    status = payload["result"]["status"]
-    replayed = payload["schedule"]
-    print(f"replay: {status}  ({replayed['look']} look, {replayed['moves']} move and {replayed['keys']} key entries)")
-    for c in payload["result"]["checks"]:
-        if not c["name"].startswith("align:"):
-            continue
-        tag = "pass" if c["ok"] is True else ("skip" if c["ok"] is None else "FAIL")
-        print(f"  {c['name']}: {tag}  {c['detail']}")
-    for d in payload.get("image_distance") or []:
-        print(f"  distance to {d['recorded']}: " + (f"RMSE {d['rmse']:.4f}" if "rmse" in d else d["error"]))
-    print(f"run: {payload['result']['run_dir']}")
-    if not payload["profile_hash_matches"]:
-        print("  note: the live profile changed since the recording; the view was rebuilt.")
-    return 0 if status == "pass" else 1
+    return _replay(cfg, args.recording, args)
+
+
+def cmd_keep(args) -> int:
+    cfg = _cfg(args)
+    folder = record_mod.keep(cfg, args.recording, args.id, args.check or [], args.description)
+    case_id = os.path.basename(folder)
+    print(f"case {case_id}: {folder}")
+    print(f"next: python -m nvts run --case {case_id}")
+    return 0
 
 
 def cmd_play(args) -> int:
@@ -385,11 +447,8 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--layer", action="append", help="L0, L1, L2 ... (repeatable or comma-separated)")
     r.add_argument("--case", action="append", help="case id (repeatable or comma-separated)")
     _add_no_mods(r)
-    r.add_argument("--codemod", action="append", metavar="FOLDER",
-                   help="also load this code mod in every case, switched on and approved (repeatable)")
-    r.add_argument("--bisect", action="store_true", help="bisect mods on failure")
-    r.add_argument("--quiet", action="store_true")
-    r.add_argument("--stop-on-fail", action="store_true")
+    _add_codemod(r)
+    _add_failure(r)
     r.set_defaults(func=cmd_run)
 
     pl = sub.add_parser("play", help="play by hand with the live home and saves (no test aids)")
@@ -402,29 +461,35 @@ def build_parser() -> argparse.ArgumentParser:
     rec = sub.add_parser("record", help="record a hands-on play session")
     _add_common(rec)
     rec.add_argument("--name", required=True)
-    rec.add_argument("--save", help="save name in the live saves folder, or a path")
-    rec.add_argument("--cell", help="spawn into this cell with a new game instead of loading a save")
-    rec.add_argument("--seconds", type=int, default=900)
-    rec.add_argument("--interval", type=int, default=10, help="seconds between evidence screenshots")
+    where = rec.add_mutually_exclusive_group(required=True)
+    where.add_argument("--save", help="start from this save in the live saves folder, or a path")
+    where.add_argument("--cell", help="start in this cell with a new game")
+    rec.add_argument("--seconds", type=int, default=900, help="end the session after this much play (default %(default)d)")
     rec.add_argument("--notes", default="")
+    rec.add_argument("--replay", action="store_true", help="replay it as soon as you quit")
     _add_no_mods(rec)
+    _add_codemod(rec)
+    _add_failure(rec)
+    _add_align(rec)
     rec.set_defaults(func=cmd_record)
 
-    rep = sub.add_parser("replay", help="replay a recording from its checkpoint")
+    rep = sub.add_parser("replay", help="play a recording again and compare")
     _add_common(rep)
     rep.add_argument("recording", help="recording folder or recording.json")
     _add_no_mods(rep)
-    rep.add_argument(
-        "--max-align-angle", type=float,
-        default=replay_mod.DEFAULT_MAX_ALIGN_ANGLE_DEG, metavar="DEG",
-        help="fail alignment when heading/pitch drift exceeds DEG",
-    )
-    rep.add_argument(
-        "--max-align-pos", type=float,
-        default=replay_mod.DEFAULT_MAX_ALIGN_POS_UNITS, metavar="UNITS",
-        help="fail alignment when eye position drift exceeds UNITS",
-    )
+    _add_codemod(rep)
+    _add_failure(rep)
+    _add_align(rep)
     rep.set_defaults(func=cmd_replay)
+
+    kp = sub.add_parser("keep", help="make a recording a case, so `nvts run` replays it with the others")
+    _add_common(kp)
+    kp.add_argument("recording", help="recording folder or recording.json")
+    kp.add_argument("--id", help="the case's id (default: the recording's name)")
+    kp.add_argument("--check", action="append", metavar="CHECK",
+                    help="what has to hold, such as no_errors or 'log_not_re:...' (repeatable)")
+    kp.add_argument("--description", default="")
+    kp.set_defaults(func=cmd_keep)
 
     b = sub.add_parser("bisect", help="shrink a failing stack to fewer mods")
     _add_common(b)

@@ -10,8 +10,9 @@ and Mod Organizer 2 profile. It needs Python 3.11 or newer and nothing else, on
 Linux and Windows. (ImageMagick's `compare`, when installed, makes image
 comparisons faster.)
 
-It also holds a car you can drive and the tools to make more:
+The `vehicle` cases test a car you can drive,
 [Klannato/nvforever-dustrunner](https://github.com/Klannato/nvforever-dustrunner).
+They are skipped unless you clone it to `mods/dustrunner`.
 
 ## Quick start
 
@@ -32,7 +33,11 @@ Results land in `<artifacts_dir>/batches/<stamp>/` (`summary.md`,
 
 Exit codes: 0 everything passed, 1 something failed, 2 wrong configuration or
 arguments, 3 another run holds the lock, 130 interrupted. A case that failed and
-passed on its second try is reported as **flaky**.
+passed on its second try is reported as **flaky**. One whose console commands came
+late or never, because this machine was still loading, is reported as **too slow
+to tell** and not as a failure of the mod. Compiled shaders are kept in
+`<artifacts_dir>/shader-cache` from one run to the next, so the first run of all
+is the slow one.
 
 `check` is the fastest way to find a bad path. If a required path is empty or
 wrong it reports `FAIL` and tells you which field to fix.
@@ -72,7 +77,7 @@ Important fields:
 | `retries`, `bisect_on_fail`, `bisect_max_runs` | failure handling defaults |
 | `lock_timeout` | seconds to wait for another run to finish (default an hour) |
 | `launcher` | command to put in front of the engine, for example `["gamescope", "--"]` |
-| `mark_key` / `stop_key` | recorder hotkeys (default `F10` / `F11`; both unbound in the stock game), as the engine names them: `F9`, `KeyM`, `MouseMiddle` |
+| `mark_key` / `stop_key` | recorder hotkeys (default `F12` / `F11`), as the engine names them: `F9`, `KeyM`, `MouseMiddle` |
 | `extra_env` | extra environment variables passed to every engine launch |
 
 The live profile and its saves are **never modified**. Every run gets a
@@ -95,7 +100,7 @@ game is using.
 | L1 | Full stack boots to the main menu, exits cleanly | ~30 s |
 | L2 | Interior smoke cell `TestMentats`, scripted look + screenshot (+ optional golden) | ~40 s |
 | L3 | Cell-entry matrix: Goodsprings, Primm, Freeside, Boulder City, Strip, Sharecropper Farms, and on TTW Megaton and Vault 101 | ~35 s each |
-| vehicle | The Dustrunner car: parks, drives, obeys the keys, works indoors, survives travel | ~45 s each |
+| vehicle | The Dustrunner car: parks, drives, obeys the keys and a controller, works indoors, survives travel | ~45 s each |
 | R | Replay of a recorded play session | recording length |
 
 The example golden check is skipped until you add a reference image. To record
@@ -135,17 +140,24 @@ validated by `nvts check` / `nvts list`.
 - `load`: save name in the live profile's saves folder, or an absolute path.
 - `aids`: any `NVF_PLAY_TEST_*` variable; `{run_dir}` is expanded.
 - `shots`: `"<seconds>:<name>"`; written to `shots/<name>` and available to checks.
+- `ini`: settings to change in the run's own copy of `NVForever.ini`, for example
+  `{"Controls": {"Input Device": "Controller"}}`.
 - `console`: console commands, `{"t": <seconds>, "line": "<command>"}`.
 - `codemods`: folders of code mods to load as well, switched on and approved;
   `{repo}` is this repository.
 - `requires_plugins`: skip the case unless these plugins are enabled.
+- `requires_paths`: skip the case unless these files or folders exist.
+- `recording`: replay this recording. It decides `args`, `seconds`, `load`,
+  `aids`, `shots`, `console` and `ini` itself; `align` changes its limits, as
+  `{"units": 150, "degrees": 2}`. See [Keeping it as a test](#keeping-it-as-a-test).
 - `seconds`, `run_timeout`: how long the game runs, and an optional limit on the
   whole run.
 - `description`, `notes`: for people.
 
 Anything else is an error when the file is loaded, and so are a check that does
 not exist, a pattern that does not compile, and a check on a screenshot nobody
-takes: a typo must not become a case that passes because it tests nothing.
+takes: a typo must not become a case that passes because it tests nothing. For the
+same reason a run does not count when the engine refused one of the case's aids.
 
 To test one code mod you are working on with every case:
 
@@ -176,47 +188,38 @@ Checks are per case. If a case lists none, it gets `exit_ok`, `no_errors` and
 
 ## Recording a play-test
 
-Use this when a bug only shows up in an interactive sequence. First make a
-checkpoint save in the live profile. `nvts play` launches the game with the
-live profile and no test aids so saves land in its normal saves folder:
+Use this when a bug only shows up while somebody plays. Start from a save close
+to it:
 
 ```bash
 python3 -m nvts play                       # live profile, no test aids: make a checkpoint save
-python3 -m nvts play --save "Save 2"       # or load an existing live save
-python3 -m nvts record --name "strip-door-crash" --save "Save 2" --seconds 900
+python3 -m nvts record --name strip-door-crash --save "Save 2"
 ```
 
-- `--no-mods` plays without the mod view: does it also happen without mods?
-- The checkpoint save is copied into the recording folder; the game loads that
-  copy, so the live save is never overwritten.
-- While playing, press **F10** at the failure moment (press **F12** first if
-  you want the game's own screenshot).
-- **F11** is reserved as a stop marker (logged only; quit through the Esc menu
-  or the console command `qqq`).
-- **Esc** opens the pause menu. **F12** is the game's screenshot.
-- The recorder logs bound key/button presses and releases, movement-axis
-  changes, and periodic player movement ticks. The engine writes a per-frame
-  pose CSV (`motion.csv`) and periodic screenshots/digests.
-- Everything is written to `<artifacts_dir>/recordings/<stamp>-<name>/`:
-  `checkpoint.nvfsave`, `recording.json` (including pose `waypoints` sampled
-  every 10 s for replay alignment), `motion.csv`, `shots/`, `user_shots/`,
-  `engine.log`.
+`record` plays from a copy of the save in a throwaway home, so nothing you do
+there reaches your own saves. `--cell Goodsprings` starts a new game in a cell
+instead, `--no-mods` leaves the mod list out, and `--codemod <folder>` adds a
+code mod you are working on. `--replay` replays the session as soon as you quit.
 
-The recorder code mod lives in `assets/nvf-recorder/` and is copied into the
-throwaway home only for recordings. It binds keys by the names the engine's own
-parser knows. That matters because `input.register_action` says yes to any name,
-and one it does not know simply never fires. On 0.10.1 there is no such name for
-Esc or the arrow keys, so those are not recorded; everything else that replay
-needs is. `record` ends by saying how many binds are usable, and exits with 1
-when a session left nothing to replay.
+While you play:
 
-The recording clock detail matters for replay: the recorder's `t` is the
-movement-tick clock, which freezes in menus, Pip-Boy, VATS and seamless-door
-fades, while the motion trace and replay aids run on the engine clock. The
-parser maps each event onto the engine clock using the engine log's wall
-timestamps (anchored at the first movement tick) and stores both the raw `t`
-and the mapped `wall` time in `recording.json`; replay schedules events on
-`wall` and pairs press/release into key holds.
+- **F12** at the moment that matters. It is the game's own screenshot key, so it
+  marks the moment and shows what you saw; it works in menus as well. Set
+  `mark_key` for another key.
+- **F11** when there is nothing more to see. Without it the replay ends three
+  seconds after the last mark.
+- Quit through the Esc menu. A crash is fine too.
+
+The recording is one folder, `<artifacts_dir>/recordings/<stamp>-<name>/`, and
+may be moved or sent to somebody with the same mods: `recording.json` (what was
+pressed, used, said and opened, and when), `poses.csv` (where you stood and
+looked, 20 times a second), `checkpoint.nvfsave`, your screenshots,
+`engine.log` and `script-trace.jsonl`. `record` exits with 1 when the session
+left nothing to replay.
+
+The recorder is a code mod, `assets/nvf-recorder/`, that writes to the engine's
+log. It uses no test aid on purpose: with one, the engine takes the session for
+an unattended run, closes message boxes and answers people by itself.
 
 ## Replaying a recording
 
@@ -224,37 +227,55 @@ and the mapped `wall` time in `recording.json`; replay schedules events on
 python3 -m nvts replay artifacts/recordings/<stamp>-<name>
 ```
 
-The replay loads the checkpoint and translates the recording into
-`NVF_PLAY_TEST_LOOK` / `MOVE` / `KEYS` entries, producing `before-mark`,
-`mark` and `after-mark` screenshots. It evaluates the hard checks and reports:
+The replay looks, walks and presses what you did, holds the same conversations
+with the same choices, answers the message boxes and goes through the same
+doors. Time spent in the pause menu is left out. A loading screen or a
+conversation gets as long as it needs, and everything after it moves along.
 
-- **alignment checks**, which are hard pass/fail checks in `result.json`:
-  - `align:path` compares the recorded pose (heading, pitch, eye position) at
-    waypoints sampled from the recording trace against the replay trace. New
-    recordings store these waypoints in `recording.json`; older recordings fall
-    back to sampling their trace at replay time. Default limits are 2° and 150
-    game units; override them with `--max-align-angle DEG` and
-    `--max-align-pos UNITS`,
-  - `align:mark#N` compares the pose at each F10 mark the same way. A mark past
-    the end of the recording trace is reported as **skipped**, not compared
-    against a frozen last row; a replay trace that stops before a covered
-    point fails,
-- an **image distance** (RMSE) to the nearest screenshots from the original
-  run (when ImageMagick is available),
-- **pose samples** spread across the covered trace to show open-loop drift.
+It then compares itself with the recording:
 
-A replay that drifts out of tolerance fails, even when the engine exits
-cleanly. Presses are replayed as held keys. Shift is different: the engine's
-movement aid ignores the walk key, so a held Shift becomes `:walk` on the
-movement entries (or the reverse with Always Run off).
+| check | holds when |
+|---|---|
+| `align:path` | every two seconds, the player stood within 150 units (two metres) and looked within 2° of the recording |
+| `align:mark#N` | the same at each mark |
+| `align:used` | it opened, took and activated the same things |
+| `align:loads` | it went through as many loading screens |
 
-A visual verdict on whether the symptom matches still needs a human (or a
-later vision check): the goal is to recreate the situation with evidence, not
-to replay inputs bit-for-bit. Known limits: activation targets are not
-recorded (only the resulting movement, so use `GOTO`/`ACTIVATE` cases for
-those), and only bound inputs listed in `assets/nvf-recorder/main.luau` are
-captured; tool/weapon state comes from the checkpoint save. Recordings made with recorder
-0.2 have no mouse buttons, Ctrl or arrow keys in them: record those again.
+A replay that got lost fails, whatever else it shows. It gets one more try first,
+in which the player is put back where they stood each time they stopped, and uses
+things directly, without aiming. `--max-align-pos` and `--max-align-angle`
+change the limits.
+
+It also says whether the recording's crash and errors came back, how far each
+mark's screenshot is from yours, and what it could not repeat. Screenshots
+`before-mark.png`, `mark.png` and `after-mark.png` are in the run's `shots/`
+(`mark-2.png` for the second mark). Whether the bug is in the picture is for you
+to judge.
+
+What it cannot do:
+
+- What you did **inside** the Pip-Boy, a container, a shop or a terminal is not
+  repeated: 0.10.1 tells code mods about no key while a menu is open. The menu is
+  opened and closed again, and the replay lists what was done in it. Make the
+  save after such a step.
+- People and creatures decide for themselves, so a fight goes another way. A vehicle
+  does not take the same line twice either.
+- Esc and, on 0.10.1, the arrow and page keys cannot be recorded.
+- A controller works. The session has to be played with `Input Device` set to
+  `Controller`, or the engine does not read it.
+- Recordings made before recorder 0.4 are refused; record those again.
+
+### Keeping it as a test
+
+```bash
+python3 -m nvts keep artifacts/recordings/<stamp>-<name> --id strip-door --check no_errors
+python3 -m nvts run --case strip-door
+```
+
+`keep` copies what a replay needs into `cases/recordings/<id>/`, with a
+`case.json` to edit. From then on `nvts run` replays it like any other case, and
+`--layer R` runs only those. Name what has to hold with `--check`; the default is
+that the game does not crash. The save goes with it, so look at what you commit.
 
 ## Bisecting a failing mod list
 
@@ -301,9 +322,9 @@ python3 tests/test_suite.py
 
 Uses a fake engine and a temporary fake profile to exercise the view, isolation,
 checks, bisection, recording, replay, the vehicle tools and the car's physics
-without touching the game or the live profile. It takes about 15 seconds. Name
-files to run only those: `python3 tests/test_suite.py view replay`. The physics
-test is skipped without [`luau`](https://github.com/luau-lang/luau/releases) on
+without touching the game or the live profile. It takes about 30 seconds. Name
+files to run only those: `python3 tests/test_suite.py view replay`. The car's
+tests are skipped without `mods/dustrunner`, and its physics test without [`luau`](https://github.com/luau-lang/luau/releases) on
 the path or in `LUAU`.
 
 ## Layout
@@ -318,17 +339,15 @@ nvts/
   checks.py     pass/fail checks over log + screenshots
   image.py      screenshot comparison
   engine.py     launch, isolation, result.json
-  record.py     hands-on recording and log/timestamp parser
-  trace.py      motion-trace reader and pose waypoint sampler
-  replay.py     trace -> test aids, pose/image comparison, alignment checks
+  record.py     recording a session, and keeping it as a case
+  timeline.py   what happened in a run, read from its log onto one clock
+  replay.py     recording -> test aids, and how close the replay came
   bisect.py     ddmin over enabled mods
   report.py     batch summary (JSON + Markdown)
   cli.py        python3 -m nvts
-cases/                L0-L3 and vehicle cases
+cases/                L0-L3 and vehicle cases; recordings/ holds the kept ones
 assets/nvf-recorder/  recorder code mod
-mods/dustrunner/      a car you can drive
-tools/vehicle/        builds, checks, converts and simulates cars
-docs/vehicles.md      using the car, and making another
+mods/dustrunner/      optional: a clone of the car's repository
 docs/verified.md      what has been verified on NVForever 0.10.1
 docs/engine-bugs.md   engine bugs found on the way
 .opencode/skills/     agent skill for using the suite

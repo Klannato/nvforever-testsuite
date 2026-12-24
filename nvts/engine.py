@@ -4,6 +4,7 @@ from __future__ import annotations
 import functools
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -24,6 +25,7 @@ SHOTS_DIR = "shots"
 # One variable of the environment: Linux refuses more than 128 KiB, Windows
 # more than 32,767 characters.
 MAX_ENV_CHARS = 32_000 if os.name == "nt" else 120_000
+REFUSED_RE = re.compile(r" WARN \S+: (NVF_PLAY_TEST_[A-Z_]+): (.+)$", re.MULTILINE)
 
 
 class CodeModError(RuntimeError):
@@ -55,7 +57,8 @@ class RunResult:
     shots: dict[str, str] = field(default_factory=dict)
     checks: list[CheckResult] = field(default_factory=list)
     meta: dict = field(default_factory=dict)
-    status: str = "error"  # pass, fail, skip or error (the engine never ran)
+    # pass, fail, skip, error (the engine never ran) or inconclusive (too slow to show anything)
+    status: str = "error"
     error: str | None = None
     # Earlier failed attempts of the same case, oldest first.
     failed_attempts: list[str] = field(default_factory=list)
@@ -79,6 +82,8 @@ class RunResult:
         """Set the status from the checks and write result.json."""
         if self.status != "skip":
             self.status = "error" if self.error else ("fail" if self.failed() else "pass")
+            if self.status == "fail" and self.meta.get("late") and all(checks.waits(c.name) for c in self.failed()):
+                self.status = "inconclusive"
         self.save()
 
     def save(self) -> None:
@@ -94,6 +99,8 @@ class RunResult:
         bad = ", ".join(f"{c.name}: {c.detail}" for c in self.failed())
         if bad:
             bits.append(bad)
+        if self.status == "inconclusive":
+            bits.append(f"too slow to tell: {self.meta['late']}")
         if self.error:
             bits.append(self.error)
         return " | ".join(bits)
@@ -167,19 +174,29 @@ def prepare_home(
     recorder: bool = False,
     codemods: list[str] | None = None,
     live_codemods: bool = True,
+    settings: dict[str, dict] | None = None,
 ) -> dict:
     """A throwaway NVForever home seeded from the live one.
 
     The live profile, its codemods.ini and its saves are never written; the
     engine gets its own settings, codemods, saves and logs. ``codemods`` are
     folders to add, switched on and approved. ``live_codemods=False`` leaves the
-    player's own code mods out (the ``engine`` world).
+    player's own code mods out (the ``engine`` world). ``settings`` are changes to
+    the copy of NVForever.ini, as ``{section: {setting: value}}``.
     """
     for name in ("saves", "logs", "codemods"):
         os.makedirs(os.path.join(home, name), exist_ok=True)
     live = cfg.live_nvforever_home
     if os.path.isfile(os.path.join(live, "NVForever.ini")):
         shutil.copyfile(os.path.join(live, "NVForever.ini"), os.path.join(home, "NVForever.ini"))
+    if settings:
+        path = os.path.join(home, "NVForever.ini")
+        text = _read_text(path)
+        for section, values in settings.items():
+            for key, value in values.items():
+                text = ini_set(text, section, key, str(value))
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(text)
 
     dest_cm = os.path.join(home, "codemods")
     # Copied as text: besides the switches and approvals, codemods.ini holds
@@ -264,6 +281,47 @@ def _stop(proc: subprocess.Popen) -> int | None:
         return None
 
 
+SHADER_CACHE = os.path.join("cache", "pipelines")
+
+
+def _seed_shaders(cfg: Config, home: str) -> bool:
+    """Give a new home the shaders that earlier runs compiled.
+
+    Without them every run spends its first ten seconds or more on the same
+    work. The engine checks the files itself and compiles what does not fit.
+    """
+    kept, wanted = os.path.join(cfg.artifacts_dir, "shader-cache"), os.path.join(home, SHADER_CACHE)
+    if not os.path.isdir(kept) or os.path.isdir(wanted):
+        return False
+    try:
+        shutil.copytree(kept, wanted)
+        return True
+    except (OSError, shutil.Error):
+        shutil.rmtree(wanted, ignore_errors=True)
+        return False
+
+
+def _keep_shaders(cfg: Config, home: str, seeded: bool, clean: bool) -> None:
+    """Keep what this run compiled; after a run that ended badly, start afresh instead."""
+    kept, made = os.path.join(cfg.artifacts_dir, "shader-cache"), os.path.join(home, SHADER_CACHE)
+    if not clean:
+        if seeded:
+            shutil.rmtree(kept, ignore_errors=True)
+        return
+    if not os.path.isdir(made):
+        return
+    fresh = f"{kept}.new"
+    try:
+        shutil.rmtree(fresh, ignore_errors=True)
+        shutil.copytree(made, fresh)
+        shutil.rmtree(kept, ignore_errors=True)
+        os.replace(fresh, kept)
+        # One copy is enough: thousands of runs would each hold their own.
+        shutil.rmtree(made, ignore_errors=True)
+    except (OSError, shutil.Error):
+        shutil.rmtree(fresh, ignore_errors=True)
+
+
 @dataclass
 class Launched:
     exit_code: int | None = None
@@ -285,6 +343,7 @@ def launch(cfg: Config, cmd: list[str], env: dict[str, str], cwd: str, home: str
     out = Launched()
     before = set(_logs(home))
     with run_lock(cfg), open(os.path.join(cwd, "stdout.log"), "wb") as stdout:
+        seeded = _seed_shaders(cfg, home)
         start = time.monotonic()
         try:
             proc = subprocess.Popen(
@@ -302,6 +361,7 @@ def launch(cfg: Config, cmd: list[str], env: dict[str, str], cwd: str, home: str
         finally:
             _stop(proc)
             out.duration = round(time.monotonic() - start, 1)
+            _keep_shaders(cfg, home, seeded, clean=out.exit_code == 0 and not out.timed_out)
     fresh = [p for p in _logs(home) if p not in before]
     if fresh:
         out.log = os.path.join(cwd, "engine.log")
@@ -356,6 +416,18 @@ def view_plugins(cfg: Config, view: str, profile: str | None = None) -> set[str]
     return {l.lstrip("+*").lower() for l in text.splitlines() if l and l != MO2_HEADER and l[0] not in "#-"}
 
 
+def missing(cfg: Config, case: dict) -> str | None:
+    """Why this machine cannot run the case: something it needs is not there."""
+    absent = [p for f in case.get("requires_paths") or [] if not os.path.exists(p := cases_mod.expand(cfg, f))]
+    return f"needs {', '.join(absent)}, which is not there" if absent else None
+
+
+def refused_aids(log: str, aids: dict[str, str]) -> list[str]:
+    """The case's test aids that the engine could not read. It drops all of such an aid and goes on."""
+    start = log.partition("loading screen down after")[0]
+    return [f"{name}: {why.strip()}" for name, why in REFUSED_RE.findall(start) if name in aids]
+
+
 def run_case(
     cfg: Config,
     case: dict,
@@ -369,6 +441,10 @@ def run_case(
     ``view_dir`` is the snapshot view to use; None builds or refreshes the
     configured one. ``codemods`` are code mod folders to add to the case's own.
     """
+    if case.get("recording"):
+        from .replay import replay
+
+        return replay(cfg, case, view_dir, tag, quiet, codemods)
     case_id = str(case.get("id") or "case")
     run_dir = new_dir(
         os.path.join(cfg.artifacts_dir, "runs"), tag or f"{time.strftime('%Y%m%d-%H%M%S')}-{case_id}"
@@ -391,20 +467,24 @@ def run_case(
         stdout=os.path.join(run_dir, "stdout.log"),
         meta={"view": view, "engine_version": engine_version(cfg), "profile_hash": checks.profile_hash_of(cfg)},
     )
+    reason = missing(cfg, case)
     need = case.get("requires_plugins") or []
-    if need:
+    if need and not reason:
         have = view_plugins(cfg, view, case.get("view_profile")) if view else set()
         absent = [p for p in need if p.lower() not in have]
         if absent:
-            result.status = "skip"
-            result.meta["skip_reason"] = f"needs {', '.join(absent)}, which this mod list does not have"
-            result.save()
-            return result
+            reason = f"needs {', '.join(absent)}, which this mod list does not have"
+    if reason:
+        result.status = "skip"
+        result.meta["skip_reason"] = reason
+        result.save()
+        return result
 
     folders = [cases_mod.expand(cfg, f, run_dir) for f in case.get("codemods") or []] + list(codemods or [])
     try:
         # The player's own code mods belong to their stack, not to the bare engine.
-        result.meta["home"] = prepare_home(cfg, home, codemods=folders, live_codemods=bool(view))
+        result.meta["home"] = prepare_home(
+            cfg, home, codemods=folders, live_codemods=bool(view), settings=case.get("ini"))
     except CodeModError as exc:
         result.error = str(exc)
         result.finish()
@@ -452,7 +532,9 @@ def run_case(
     ran = launch(cfg, cmd, env, run_dir, home, timeout)
     result.exit_code, result.timed_out, result.error = ran.exit_code, ran.timed_out, ran.error
     result.duration, result.engine_log = ran.duration, ran.log
-    if not ran.error:
+    if not ran.error and (refused := refused_aids(_read_text(ran.log) if ran.log else "", aids)):
+        result.error = "the engine refused a test aid, so the case did not do what it says: " + "; ".join(refused)
+    if not result.error:
         checks.evaluate(cfg, case, result)
     result.finish()
     return result
