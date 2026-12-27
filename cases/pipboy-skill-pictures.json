@@ -1,0 +1,58 @@
+[
+  {
+    "id": "pipboy-skill-pictures",
+    "layer": "L3",
+    "description": "Pip-Boy S.P.E.C.I.A.L., Skills and General tabs on Save 4: click down the lists and photograph each picture.",
+    "notes": "Look at the pictures: each must be whole and inside its frame.",
+    "args": [
+      "--play"
+    ],
+    "load": "Save 4",
+    "seconds": 54,
+    "aids": {
+      "NVF_PLAY_TEST_WAIT_READY": "1",
+      "NVF_PLAY_TEST_SCRIPT_MENUS": "0.05",
+      "NVF_PLAY_TEST_PIPBOY": "6:open,9:page=stats,10:tab=1,12:click=250:140,13.5:click=250:190,15.0:click=250:240,16.5:click=250:290,18.0:click=250:340,19.5:click=250:390,21.0:click=250:440,22.5:tab=2,24.5:click=250:140,26.0:click=250:190,27.5:click=250:240,29.0:click=250:290,30.5:click=250:340,32.0:click=250:390,33.5:click=250:440,35.0:click=250:490,36.5:click=250:540,45.0:tab=4,47.0:click=250:140,50.0:close"
+    },
+    "shots": [
+      "13.1:special0.png",
+      "14.6:special1.png",
+      "16.1:special2.png",
+      "17.6:special3.png",
+      "19.1:special4.png",
+      "20.6:special5.png",
+      "22.1:special6.png",
+      "25.6:skill00.png",
+      "27.1:skill01.png",
+      "28.6:skill02.png",
+      "30.1:skill03.png",
+      "31.6:skill04.png",
+      "33.1:skill05.png",
+      "34.6:skill06.png",
+      "36.1:skill07.png",
+      "37.6:skill08.png",
+      "48.2:zgeneral.png"
+    ],
+    "checks": [
+      "exit_ok",
+      "no_panic",
+      "not_blank:special0.png",
+      "not_blank:special1.png",
+      "not_blank:special2.png",
+      "not_blank:special3.png",
+      "not_blank:special4.png",
+      "not_blank:special5.png",
+      "not_blank:special6.png",
+      "not_blank:skill00.png",
+      "not_blank:skill01.png",
+      "not_blank:skill02.png",
+      "not_blank:skill03.png",
+      "not_blank:skill04.png",
+      "not_blank:skill05.png",
+      "not_blank:skill06.png",
+      "not_blank:skill07.png",
+      "not_blank:skill08.png",
+      "not_blank:zgeneral.png"
+    ]
+  }
+]

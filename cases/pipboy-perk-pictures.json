@@ -1,0 +1,39 @@
+[
+  {
+    "id": "pipboy-perk-pictures",
+    "layer": "L3",
+    "description": "Pip-Boy Perks tab on Save 4: click down the whole list and photograph each perk's picture.",
+    "notes": "Look at the pictures: each must be whole and inside its frame. The first perk alone proves nothing, because its picture is already the game's own size.",
+    "args": [
+      "--play"
+    ],
+    "load": "Save 4",
+    "seconds": 32,
+    "aids": {
+      "NVF_PLAY_TEST_WAIT_READY": "1",
+      "NVF_PLAY_TEST_SCRIPT_MENUS": "0.05",
+      "NVF_PLAY_TEST_PIPBOY": "6:open,9:page=stats,11:tab=3,13:click=250:140,15:click=250:190,17:click=250:240,19:click=250:290,21:click=250:340,23:click=250:390,25:click=250:440,28:close"
+    },
+    "shots": [
+      "10.5:doll.png",
+      "14.4:row0.png",
+      "16.4:row1.png",
+      "18.4:row2.png",
+      "20.4:row3.png",
+      "22.4:row4.png",
+      "24.4:row5.png",
+      "26.4:row6.png"
+    ],
+    "checks": [
+      "exit_ok",
+      "no_panic",
+      "not_blank:row0.png",
+      "not_blank:row1.png",
+      "not_blank:row2.png",
+      "not_blank:row3.png",
+      "not_blank:row4.png",
+      "not_blank:row5.png",
+      "not_blank:row6.png"
+    ]
+  }
+]

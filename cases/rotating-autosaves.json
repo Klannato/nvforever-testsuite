@@ -1,0 +1,31 @@
+[
+  {
+    "id": "rotating-autosaves",
+    "layer": "L3",
+    "description": "Rotating Saves on the installed profile: the game's own autosave after a cell change must also go into slot 1; a second one within a minute must not use another slot.",
+    "notes": "Needs the Rotating Saves (Script) mod in modlist.txt. With an empty shader cache a cell change can take 25 seconds, and a second one before the autosave is written cancels it: keep them well apart.",
+    "args": [
+      "--play"
+    ],
+    "load": "Save 4",
+    "seconds": 95,
+    "console": [
+      {
+        "t": 8,
+        "line": "coc GSProspectorSaloonInterior"
+      },
+      {
+        "t": 44,
+        "line": "coc Goodsprings"
+      }
+    ],
+    "checks": [
+      "exit_ok",
+      "no_panic",
+      "log_re:Rotating Saves: ready",
+      "log_re:Rotating Saves: saving slot",
+      "log_re:wrote .*Rotating \\d+\\.nvfsave",
+      "log_re:autosave too soon after the last one"
+    ]
+  }
+]
