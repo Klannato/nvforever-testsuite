@@ -1,0 +1,278 @@
+{
+ "description": "The Fallout 3 main story in Tale of Two Wastelands, Vault 101 to Take It Back!",
+ "source": {
+  "repo": "LootJunkieAzza/NVForever",
+  "path": "crates/fnv-game/walkthrough/ttw"
+ },
+ "chains": [
+  {
+   "id": "ttw-vault101-cg01-cg04"
+  },
+  {
+   "id": "ttw-mq01-following-in-his-footsteps"
+  },
+  {
+   "id": "ttw-mq02-galaxy-news-radio"
+  },
+  {
+   "id": "ttw-mq-skip-gnr-to-rivet-city"
+  },
+  {
+   "id": "ttw-mq03-scientific-pursuits"
+  },
+  {
+   "id": "ttw-mq04-tranquility-lane"
+  },
+  {
+   "id": "ttw-mq05-the-waters-of-life",
+   "notes": "The wait for stage 26 was shorter than the quest script's interval.",
+   "edits": [
+    {
+     "at": [
+      {
+       "label": "MQ05 26"
+      }
+     ],
+     "set": {
+      "max_frames": 600
+     }
+    }
+   ]
+  },
+  {
+   "id": "mq05-pump-line-cut",
+   "from": "ttw-mq05-the-waters-of-life",
+   "title": "The player uses the intercom while Dad is still talking about the pumps",
+   "edits": [
+    {
+     "at": [
+      {
+       "label": "MQ05 26"
+      }
+     ],
+     "set": {
+      "max_frames": 600
+     }
+    },
+    {
+     "at": [
+      {
+       "op": "player_activate",
+       "target": "MQ05FloodControlPumpRef"
+      }
+     ],
+     "after": [
+      {
+       "op": "advance_seconds",
+       "seconds": 4
+      },
+      {
+       "op": "player_activate",
+       "target": "MQ05IntercomPumpRef"
+      },
+      {
+       "op": "advance_seconds",
+       "seconds": 3
+      },
+      {
+       "op": "end_talk"
+      }
+     ]
+    },
+    {
+     "at": [
+      {
+       "label": "MQ05 40"
+      }
+     ],
+     "stop": true
+    }
+   ]
+  },
+  {
+   "id": "mq05-fuse-line-cut",
+   "from": "ttw-mq05-the-waters-of-life",
+   "title": "The player uses the intercom while Dad is still talking about the fuses",
+   "edits": [
+    {
+     "at": [
+      {
+       "label": "MQ05 26"
+      }
+     ],
+     "set": {
+      "max_frames": 600
+     }
+    },
+    {
+     "at": [
+      {
+       "op": "player_activate",
+       "target": "MQ05FuseBoxRef"
+      }
+     ],
+     "after": [
+      {
+       "op": "advance_seconds",
+       "seconds": 4
+      },
+      {
+       "op": "player_activate",
+       "target": "MQ05IntercomFuseRef"
+      },
+      {
+       "op": "advance_seconds",
+       "seconds": 3
+      },
+      {
+       "op": "end_talk"
+      }
+     ]
+    },
+    {
+     "at": [
+      {
+       "label": "MQ05 60"
+      }
+     ],
+     "stop": true
+    }
+   ]
+  },
+  {
+   "id": "mq05-mainframe-line-cut",
+   "from": "ttw-mq05-the-waters-of-life",
+   "title": "The player uses the intercom while Dad is still talking about the mainframe",
+   "edits": [
+    {
+     "at": [
+      {
+       "label": "MQ05 26"
+      }
+     ],
+     "set": {
+      "max_frames": 600
+     }
+    },
+    {
+     "at": [
+      {
+       "op": "player_activate",
+       "target": "MQ05MainframeControlPanelRef"
+      }
+     ],
+     "after": [
+      {
+       "op": "advance_seconds",
+       "seconds": 4
+      },
+      {
+       "op": "player_activate",
+       "target": "MQ05MainframeIntercomRef"
+      },
+      {
+       "op": "advance_seconds",
+       "seconds": 3
+      },
+      {
+       "op": "end_talk"
+      }
+     ]
+    },
+    {
+     "at": [
+      {
+       "label": "MQ05 65"
+      }
+     ],
+     "stop": true
+    }
+   ]
+  },
+  {
+   "id": "ttw-mq06-picking-up-the-trail",
+   "notes": "Speech 100, so that MacCready's Speech choice is there with mods that set a fixed threshold.",
+   "given": [
+    {
+     "kind": "actor_value",
+     "of": "player",
+     "av": "Speech",
+     "value": 100
+    }
+   ]
+  },
+  {
+   "id": "ttw-mq07-rescue-from-paradise"
+  },
+  {
+   "id": "ttw-mq08-finding-the-garden-of-eden"
+  },
+  {
+   "id": "ttw-mq09-the-american-dream",
+   "notes": "Lyons and Sarah talk for longer than the chain's 60 s.",
+   "edits": [
+    {
+     "at": [
+      {
+       "label": "MQ11 before Sarah"
+      },
+      {
+       "op": "advance_seconds"
+      }
+     ],
+     "set": {
+      "seconds": 150
+     }
+    }
+   ]
+  },
+  {
+   "id": "ttw-mqa-project-impurity"
+  },
+  {
+   "id": "ttw-mq11-take-it-back"
+  }
+ ],
+ "accepted": [
+  {
+   "chain": "*",
+   "finding": "^script error: GetItemCount in INFO NVWillow\\.esp:05A501: .* has no inventory$",
+   "reason": "Willow's line asks what the speaker carries, and an intercom carries nothing. The line is just not chosen."
+  },
+  {
+   "chain": "ttw-mq01-following-in-his-footsteps",
+   "finding": "^stage does not exist: MQ01 106$",
+   "reason": "Fallout 3's own script sets this stage after the Behemoth fight and never defined it. Nothing waits for it."
+  },
+  {
+   "chain": "ttw-vault101-cg01-cg04",
+   "finding": "^(not reached: start box|step failed: step 7: no message box is open)$",
+   "when_plugin": "TTW No Mojave Start Option.esp",
+   "reason": "This mod takes out the question of where to start, which the chain expects to answer."
+  },
+  {
+   "chain": "ttw-mq06-picking-up-the-trail",
+   "finding": "^changed: speech challenge info: ",
+   "when_plugin": "BiRepChecks.esm",
+   "reason": "MacCready accepts at Speech 75 with this mod; without it the check can still fail at Speech 100."
+  },
+  {
+   "chain": "mq05-pump-line-cut",
+   "finding": "^not reached: MQ05 40$",
+   "bug": true,
+   "reason": "Engine 0.10.2: the next stage is set by the end script of Dad's line, and using the intercom while he talks cuts the line without running it. The quest then stops here. Let him finish; `SetStage MQ05 40` repairs it. Not compared with the original game."
+  },
+  {
+   "chain": "mq05-fuse-line-cut",
+   "finding": "^not reached: MQ05 60$",
+   "bug": true,
+   "reason": "Engine 0.10.2: the next stage is set by the end script of Dad's line, and using the intercom while he talks cuts the line without running it. The quest then stops here. Let him finish; `SetStage MQ05 60` repairs it. Not compared with the original game."
+  },
+  {
+   "chain": "mq05-mainframe-line-cut",
+   "finding": "^not reached: MQ05 65$",
+   "bug": true,
+   "reason": "Engine 0.10.2: the next stage is set by the end script of Dad's line, and using the intercom while he talks cuts the line without running it. The quest then stops here. Let him finish; `SetStage MQ05 65` repairs it. Not compared with the original game."
+  }
+ ]
+}

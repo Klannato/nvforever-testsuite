@@ -275,6 +275,30 @@ next to the run (or in `<artifacts_dir>/bisect/`), with every step recorded. Use
 `--keep <mod>` to pin a mod in every subset, or `--from-run <folder>` to start
 from a run that already failed.
 
+## Playing quests offline
+
+```bash
+python3 -m nvts quests                      # the Fallout 3 main story (Tale of Two Wastelands)
+python3 -m nvts quests --only mq05,mq06     # some of it; --list names the chains
+python3 -m nvts quests --bisect             # also find the plugins behind a new finding
+```
+
+Runs quest chains with the engine's `fnvtool`: the real quest scripts and dialogue, no graphics. Each chain runs
+on the plugins it was written for and on your whole load order. It fails on a missed step, a stage that is no
+longer set or does not exist, a changed answer or a new script error, and says whether that also happens without
+your mods. It opens no game window, takes no run lock and leaves the view alone, so it can run beside a game.
+
+It does **not** see what needs the world: people who never arrive, blocked doors, fights. Each chain starts from a
+prepared state, so nothing carries over from one quest to the next.
+
+The chains belong to NVForever (GPL-3). They are downloaded at the tag of your engine into
+`<artifacts_dir>/quest-chains/`; `--chains FOLDER` uses files you have. `quests/<suite>.json` says which to run,
+what to change in them (`given`, `edits`) and which findings are `accepted`, each with a reason. `when_plugin`
+limits an entry to load orders with that plugin. `"bug": true` marks a known bug: it stays in the report and does
+not fail the run. What goes wrong only *without* your mods is listed as fixed by them. An entry whose finding is gone is named, so that it can be removed.
+
+A run takes about 4 GB. `--jobs` sets how many go at once (default: what free memory allows, at most 3).
+
 ## Storage and cleanup
 
 ```bash
@@ -323,8 +347,10 @@ nvts/
   replay.py     trace -> test aids, pose/image comparison, alignment checks
   bisect.py     ddmin over enabled mods
   report.py     batch summary (JSON + Markdown)
+  quests.py     quest chains offline, with and without mods
   cli.py        python3 -m nvts
 cases/                L0-L3 and vehicle cases
+quests/               quest suites: chains, changes, accepted findings
 assets/nvf-recorder/  recorder code mod
 mods/dustrunner/      a car you can drive
 tools/vehicle/        builds, checks, converts and simulates cars

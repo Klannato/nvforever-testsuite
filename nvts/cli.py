@@ -9,7 +9,7 @@ import sys
 import time
 
 from . import bisect as bisect_mod
-from . import record as record_mod, replay as replay_mod, report, storage
+from . import quests as quests_mod, record as record_mod, replay as replay_mod, report, storage
 from .cases import CaseError, load_cases
 from .config import Config, ConfigError, dump_config, load_config
 from .engine import (
@@ -349,6 +349,28 @@ def cmd_bisect(args) -> int:
     return 0 if payload["status"] == "found" else 1
 
 
+def cmd_quests(args) -> int:
+    cfg = _cfg(args)
+    storage.ensure_storage(cfg)
+    suite = quests_mod.load_suite(args.suite)
+    chains = quests_mod.pick(suite, args.only)
+    if args.list:
+        for c in chains:
+            print(f"{c['id']:<42} {c.get('title') or c.get('notes') or ''}")
+        print(f"\n{len(chains)} chain(s)")
+        return 0
+    payload = quests_mod.run(
+        cfg, suite, chains, jobs=args.jobs or quests_mod.default_jobs(), folder=args.chains,
+        bisect_new=args.bisect, progress=lambda m: print(m, flush=True),
+    )
+    print(f"\n{payload['headline']}; report: {os.path.join(payload['folder'], 'summary.md')}")
+    states = [r["status"] for r in payload["results"]]
+    if set(states) == {"skip"}:
+        print("nothing ran")
+        return 1
+    return 1 if "fail" in states else 0
+
+
 def cmd_prune(args) -> int:
     cfg = _cfg(args)
     removed, failed = storage.prune(cfg, args.keep_runs, args.keep_recordings, args.keep_batches)
@@ -434,6 +456,16 @@ def build_parser() -> argparse.ArgumentParser:
     b.add_argument("--keep", action="append", help="pin a mod in every subset (repeatable)")
     b.set_defaults(func=cmd_bisect)
 
+    q = sub.add_parser("quests", help="play quests offline, with and without your mods (no game window)")
+    _add_common(q)
+    q.add_argument("--suite", default="fallout3-main", help="a file of quests/, or a path (default: fallout3-main)")
+    q.add_argument("--only", action="append", metavar="TEXT", help="chains whose id contains this (repeatable or comma-separated)")
+    q.add_argument("--list", action="store_true", help="list the chains and stop")
+    q.add_argument("--jobs", type=int, help="runs at once, about 4 GB each (default: from free memory, at most 3)")
+    q.add_argument("--chains", metavar="FOLDER", help="take the chain files from here instead of downloading them")
+    q.add_argument("--bisect", action="store_true", help="find which plugins bring a new finding")
+    q.set_defaults(func=cmd_quests)
+
     pr = sub.add_parser("prune", help="delete old runs, recordings and batches")
     _add_common(pr)
     pr.add_argument("--keep-runs", type=int, default=20)
@@ -452,6 +484,7 @@ def main(argv: list[str] | None = None) -> int:
         return 3
     except (
         ConfigError, ViewError, CaseError, CodeModError, RecordingError, storage.StorageError, FileNotFoundError,
+        quests_mod.QuestError,
     ) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
