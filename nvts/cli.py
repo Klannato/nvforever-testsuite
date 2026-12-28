@@ -9,12 +9,12 @@ import sys
 import time
 
 from . import bisect as bisect_mod
-from . import quests as quests_mod, record as record_mod, replay as replay_mod, report, storage
+from . import cells as cells_mod, quests as quests_mod, record as record_mod, replay as replay_mod, report, storage
 from .cases import CaseError, load_cases
 from .config import Config, ConfigError, dump_config, load_config
 from .engine import (
-    CodeModError, EngineBusy, _stop, base_command, base_env, engine_version, missing, read_codemod, resolve_save,
-    run_case,
+    CodeModError, EngineBusy, _stop, base_command, base_env, engine_version, launch, missing, new_dir, prepare_home,
+    read_codemod, resolve_save, run_case,
 )
 from .lock import run_lock
 from .timeline import RecordingError
@@ -380,6 +380,39 @@ def cmd_play(args) -> int:
             _stop(proc)
 
 
+def cmd_cells(args) -> int:
+    """Walk around in a place made for testing, with a home and saves of its own."""
+    cfg = _cfg(args)
+    layout = cells_mod.load_layout()
+    if not args.place:
+        for cell, title in cells_mod.places(layout).items():
+            print(f"{cells_mod.short(cell):<14} {title}")
+        print("\nopen one with: python3 -m nvts cells <place> [--no-mods]")
+        return 0
+    if args.mod and not args.no_mods:
+        raise cells_mod.LayoutError("--mod is for the bare game; use it with --no-mods")
+    cell = cells_mod.find(args.place, layout)
+    codemods = [os.path.abspath(f) for f in args.codemod or []]
+    for folder in codemods:
+        read_codemod(folder)
+    storage.ensure_storage(cfg)
+    view = _view(cfg, args.no_mods)
+    folder = new_dir(os.path.join(cfg.artifacts_dir, "runs"), f"{time.strftime('%Y%m%d-%H%M%S')}-cells-{cells_mod.short(cell)}")
+    home = os.path.join(folder, "home")
+    prepare_home(cfg, home, codemods=codemods, live_codemods=bool(view))
+    profile, extra = cells_mod.attach(cfg, view, folder, ["--cell", cell], mods=args.mod)
+    cmd = base_command(cfg, view, profile) + ["--play", "--cell", cell, *extra]
+    if not view and not codemods:
+        cmd.append("--no-codemods")
+    print(f"  {layout['track']['name'] if cell == layout['track']['cell'] else layout['rooms'][cell]['name']}: "
+          f"a new game that ends with Esc -> Quit. Saves stay in {home}", flush=True)
+    ran = launch(cfg, cmd, base_env(cfg, home), folder, home, 24 * 3600)
+    if ran.error or ran.exit_code:
+        print(f"error: {ran.error or f'the game ended with code {ran.exit_code}'}; log: {ran.log}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def cmd_bisect(args) -> int:
     cfg = _cfg(args)
     storage.ensure_storage(cfg)
@@ -521,6 +554,15 @@ def build_parser() -> argparse.ArgumentParser:
     b.add_argument("--keep", action="append", help="pin a mod in every subset (repeatable)")
     b.set_defaults(func=cmd_bisect)
 
+    ce = sub.add_parser("cells", help="walk around in the places made for testing (without a name: list them)")
+    _add_common(ce)
+    ce.add_argument("place", nargs="?", help="hub, track, loot-range, ...")
+    _add_no_mods(ce)
+    _add_codemod(ce)
+    ce.add_argument("--mod", action="append", metavar="FOLDER",
+                    help="with --no-mods: a mod folder to put over the bare game (repeatable)")
+    ce.set_defaults(func=cmd_cells)
+
     q = sub.add_parser("quests", help="play quests offline, with and without your mods (no game window)")
     _add_common(q)
     q.add_argument("--suite", default="fallout3-main", help="a file of quests/, or a path (default: fallout3-main)")
@@ -549,7 +591,7 @@ def main(argv: list[str] | None = None) -> int:
         return 3
     except (
         ConfigError, ViewError, CaseError, CodeModError, RecordingError, storage.StorageError, FileNotFoundError,
-        quests_mod.QuestError,
+        quests_mod.QuestError, cells_mod.LayoutError,
     ) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2

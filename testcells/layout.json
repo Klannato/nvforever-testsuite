@@ -1,0 +1,194 @@
+{
+  "_help": "The test places. Distances are metres unless a name ends in _units (70 units = 1 m). Rooms: x runs east and y north from the south-west corner; one tile is 256 units (3.66 m). Change a number, then open the place again: it is rebuilt each time. See docs/test-cells.md.",
+  "rooms": {
+    "NVTSHub": {
+      "name": "Test Hub",
+      "boxes": {
+        "main": {
+          "tiles": [5, 3],
+          "start": [9.1, 3.0],
+          "doors": {
+            "track": [1.83, "To the vehicle track"],
+            "range": [5.49, "To loot: distances"],
+            "walls": [9.14, "To loot: walls and floors"],
+            "items": [12.8, "To loot: piles and items"],
+            "prompt": [16.46, "To loot: the prompt"]
+          }
+        }
+      }
+    },
+    "NVTSLootRange": {
+      "name": "Loot: distances",
+      "boxes": {
+        "main": {
+          "tiles": [4, 7],
+          "start": [2.0, 1.6],
+          "doors": {"hub": [12.8, "Back to the hub"]},
+          "signs": [
+            {"at": [9.6, 3.0], "text": "Loot the body beside this sign. The others lie 3, 6, 9, 11 and 14 m away."}
+          ],
+          "bodies": [
+            {"at": [7.3, 3.0], "name": "Body: loot this one", "items": {"token": "Token: start body"}},
+            {"at": [7.3, 6.0], "name": "Body: 3 m", "items": {"token": "Token: 3 m"}},
+            {"at": [7.3, 9.0], "name": "Body: 6 m", "items": {"token": "Token: 6 m"}},
+            {"at": [7.3, 12.0], "name": "Body: 9 m", "items": {"token": "Token: 9 m"}},
+            {"at": [7.3, 14.0], "name": "Body: 11 m (past the 10 m limit)", "items": {"token": "Token: 11 m"}},
+            {"at": [7.3, 17.0], "name": "Body: 14 m (past the 10 m limit)", "items": {"token": "Token: 14 m"}}
+          ]
+        }
+      }
+    },
+    "NVTSLootWalls": {
+      "name": "Loot: walls and floors",
+      "boxes": {
+        "main": {
+          "tiles": [3, 3],
+          "start": [2.0, 1.8],
+          "doors": {
+            "hub": [1.83, "Back to the hub"],
+            "next": [5.49, "To the room behind the wall"],
+            "above": [9.14, "To the room upstairs"]
+          },
+          "signs": [
+            {"at": [8.0, 3.2], "text": "Loot the body here. One lies in this room, one behind the east wall, one upstairs."}
+          ],
+          "bodies": [
+            {"at": [9.0, 5.0], "name": "Body: loot this one", "items": {"token": "Token: wall test start"}},
+            {"at": [6.5, 5.0], "name": "Body: same room", "items": {"token": "Token: same room"}}
+          ]
+        },
+        "next": {
+          "tiles": [3, 3],
+          "offset_units": [768, 0, 0],
+          "doors": {"next": [5.49, "Back through the wall"]},
+          "bodies": [
+            {"at": [2.0, 5.0], "name": "Body: behind the wall", "items": {"token": "Token: behind the wall"}}
+          ]
+        },
+        "above": {
+          "tiles": [3, 3],
+          "offset_units": [0, 0, 320],
+          "doors": {"above": [9.14, "Back downstairs"]},
+          "bodies": [
+            {"at": [9.0, 5.0], "name": "Body: upstairs", "items": {"token": "Token: upstairs"}}
+          ]
+        }
+      }
+    },
+    "NVTSLootItems": {
+      "name": "Loot: piles and items",
+      "boxes": {
+        "main": {
+          "tiles": [4, 4],
+          "start": [2.0, 2.0],
+          "doors": {"hub": [1.83, "Back to the hub"], "special": [12.8, "To special items"]},
+          "signs": [
+            {"at": [4.0, 6.0], "text": "A pile of 12. After looting: 12 different pile tokens, 1200 caps and 600 rounds of 9mm."}
+          ],
+          "pile": {"at": [7.3, 6.0], "count": 12, "spacing": 0.9, "name": "Pile body", "items": {"token": "Token: pile", "caps": 100, "ammo_9mm": 50}}
+        },
+        "special": {
+          "tiles": [4, 3],
+          "offset_units": [4096, 0, 0],
+          "doors": {"special": [7.3, "Back to the pile"]},
+          "signs": [
+            {"at": [2.5, 3.0], "text": "One body wears armour and a pistol, one has a quest item, one has 5000 caps and 2000 rounds, one has nothing."}
+          ],
+          "bodies": [
+            {"at": [4.5, 4.5], "name": "Body: worn gear", "items": {"leather_armor": 1, "pistol_9mm": 1, "token": "Token: worn gear"}},
+            {"at": [7.0, 4.5], "name": "Body: quest item", "items": {"quest_token": "Quest token: must stay one", "token": "Token: quest body"}},
+            {"at": [9.5, 4.5], "name": "Body: large amounts", "items": {"caps": 5000, "ammo_9mm": 2000, "stimpak": 25}},
+            {"at": [12.0, 4.5], "name": "Body: nothing on it", "items": {}}
+          ]
+        }
+      }
+    },
+    "NVTSLootPrompt": {
+      "name": "Loot: the prompt",
+      "boxes": {
+        "main": {
+          "tiles": [3, 3],
+          "start": [2.0, 1.8],
+          "doors": {
+            "hub": [1.83, "Back to the hub"],
+            "pair": [5.49, "To two bodies and a footlocker"],
+            "empty": [9.14, "To empty bodies"]
+          },
+          "signs": [{"at": [3.5, 5.5], "text": "One body on its own, with nothing else near it."}],
+          "bodies": [{"at": [5.5, 5.5], "name": "Body: alone", "items": {"token": "Token: alone"}}]
+        },
+        "pair": {
+          "tiles": [3, 3],
+          "offset_units": [4096, 0, 0],
+          "doors": {"pair": [5.49, "Back to the single body"]},
+          "signs": [{"at": [2.5, 3.0], "text": "Aim at a body, at the full or empty footlocker, and just beside each: which button shows?"}],
+          "bodies": [
+            {"at": [4.0, 5.5], "name": "Body: left", "items": {"token": "Token: left"}},
+            {"at": [7.5, 5.5], "name": "Body: right", "items": {"token": "Token: right"}}
+          ],
+          "containers": [
+            {"at": [5.3, 7.5], "name": "Footlocker: full", "items": {"token": "Token: footlocker", "stimpak": 3}},
+            {"at": [6.3, 7.5], "name": "Footlocker: empty", "items": {}}
+          ]
+        },
+        "empty": {
+          "tiles": [3, 3],
+          "offset_units": [8192, 0, 0],
+          "doors": {"empty": [5.49, "Back to the single body"]},
+          "signs": [{"at": [2.5, 3.0], "text": "Two bodies with nothing on them: is there anything to offer?"}],
+          "bodies": [
+            {"at": [4.0, 5.5], "name": "Body: empty 1", "items": {}},
+            {"at": [6.5, 5.5], "name": "Body: empty 2", "items": {}}
+          ]
+        }
+      }
+    }
+  },
+  "links": [
+    ["NVTSHub.main.range", "NVTSLootRange.main.hub"],
+    ["NVTSHub.main.walls", "NVTSLootWalls.main.hub"],
+    ["NVTSHub.main.items", "NVTSLootItems.main.hub"],
+    ["NVTSHub.main.prompt", "NVTSLootPrompt.main.hub"],
+    ["NVTSLootWalls.main.next", "NVTSLootWalls.next.next"],
+    ["NVTSLootWalls.main.above", "NVTSLootWalls.above.above"],
+    ["NVTSLootItems.main.special", "NVTSLootItems.special.special"],
+    ["NVTSLootPrompt.main.pair", "NVTSLootPrompt.pair.pair"],
+    ["NVTSLootPrompt.main.empty", "NVTSLootPrompt.empty.empty"],
+    ["NVTSHub.main.track", "NVTSTrack"]
+  ],
+  "track": {
+    "_help": "In units, on a grid of 128: ground heights are multiples of 8. 4096 units = one cell = 58.5 m. `rise` is height gained per 128 units: 16 = 7.1 degrees, 32 = 14, 48 = 20.6, 64 = 26.6, 96 = 36.9.",
+    "cell": "NVTSTrack",
+    "name": "Vehicle Test Track",
+    "cells": [12, 6],
+    "ground": 2048,
+    "rim": {"height": 1016, "width": 1024},
+    "start_cell": [0, 2],
+    "start": [2560, 9728],
+    "door": {"at": [1536, 9216], "facing": 90, "name": "To the test hub"},
+    "strip": {"row": 1, "from": 2048, "every_m": 50, "count": 12},
+    "ramps": {
+      "from_y": 10240, "height": 384, "top": 768, "width": 1024,
+      "list": [
+        {"x": 4096, "rise": 16, "name": "7 degrees"},
+        {"x": 6144, "rise": 32, "name": "14 degrees"},
+        {"x": 8192, "rise": 48, "name": "21 degrees"},
+        {"x": 10240, "rise": 64, "name": "27 degrees"},
+        {"x": 12288, "rise": 96, "name": "37 degrees"}
+      ]
+    },
+    "bank": {"x": 15360, "y": 11264, "width": 1536, "length": 4096, "rise": 32, "ramp_in": 1024, "name": "Side slope, 14 degrees"},
+    "washboards": [
+      {"x": 18432, "y": 11264, "width": 1024, "length": 4096, "height": 8, "name": "Bumps, 11 cm"},
+      {"x": 20480, "y": 11264, "width": 1024, "length": 4096, "height": 24, "name": "Bumps, 34 cm"}
+    ],
+    "jumps": [
+      {"x": 23552, "y": 11264, "width": 1024, "height": 64, "name": "Jump, 0.9 m"},
+      {"x": 25600, "y": 11264, "width": 1024, "height": 128, "name": "Jump, 1.8 m"},
+      {"x": 27648, "y": 11264, "width": 1024, "height": 256, "name": "Jump, 3.7 m"}
+    ],
+    "slabs": {"x": 30208, "y": 11264, "rows": 5, "row_gap": 1024, "across": 5, "name": "Concrete slabs, 27 cm high"},
+    "wall": {"x": 32768, "y": 14336, "count": 12, "high": 2, "name": "Wall, 1.6 m high"},
+    "circle": {"at": [41984, 14336], "radii_m": [10, 20, 30], "name": "Turning circle"}
+  }
+}

@@ -320,6 +320,18 @@ not fail the run. What goes wrong only *without* your mods is listed as fixed by
 
 A run takes about 4 GB. `--jobs` sets how many go at once (default: what free memory allows, at most 3).
 
+## Places made for testing
+
+```bash
+python3 -m nvts cells                                            # list them
+python3 -m nvts cells track --no-mods --codemod mods/dustrunner  # one mod on the bare game
+python3 -m nvts cells loot-range                                 # with your whole mod list
+```
+
+A vehicle track with measured slopes, and rooms with bodies at measured distances. They exist only in runs of this
+suite, never in your mods or saves. A case or recording gets them by naming the cell (`--cell NVTSTrack`). What is
+where, and how to change it: [docs/test-cells.md](docs/test-cells.md).
+
 ## Storage and cleanup
 
 ```bash
@@ -369,8 +381,10 @@ nvts/
   bisect.py     ddmin over enabled mods
   report.py     batch summary (JSON + Markdown)
   quests.py     quest chains offline, with and without mods
+  cells.py      the places made for testing, written as a plugin
   cli.py        python3 -m nvts
 cases/                L0-L3 and vehicle cases; recordings/ holds the kept ones
+testcells/            layout of the places made for testing
 quests/               quest suites: chains, changes, accepted findings
 assets/nvf-recorder/  recorder code mod
 mods/dustrunner/      optional: a clone of the car's repository

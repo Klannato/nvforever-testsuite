@@ -13,7 +13,7 @@ import tomllib
 from dataclasses import asdict, dataclass, field
 
 from . import cases as cases_mod
-from . import checks
+from . import cells, checks
 from .config import Config
 from .lock import EngineBusy, run_lock
 from .storage import remove_tree
@@ -514,7 +514,10 @@ def run_case(
         # first in-world frame rather than with start-up heavy loading.
         env.setdefault("NVF_PLAY_AIDS_FROM_SCRIPTS", "1")
 
-    cmd = base_command(cfg, view, case.get("view_profile")) + args
+    profile, extra = case.get("view_profile"), []
+    if cells.wanted(case):
+        profile, extra = cells.attach(cfg, view, run_dir, args, profile)
+    cmd = base_command(cfg, view, profile) + args + extra
     if case.get("load"):
         cmd += ["--load", resolve_save(cfg, text(case["load"]))]
     if not view and not folders and "--version" not in args:

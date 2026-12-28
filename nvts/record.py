@@ -18,7 +18,7 @@ import shutil
 import time
 
 from . import cases as cases_mod
-from . import checks, timeline
+from . import cells, checks, timeline
 from .config import REPO_ROOT, Config
 from .engine import (
     _read_text, base_command, base_env, engine_version, ini_section, launch, new_dir, prepare_home, read_codemod,
@@ -117,8 +117,9 @@ def record(
     trace = os.path.join(rec_dir, "script-trace.jsonl")
     env = base_env(cfg, home)
     env["NVF_PLAY_SCRIPT_TRACE"] = trace  # has the answers to message boxes
-    cmd = base_command(cfg, view) + ["--play"]
-    cmd += ["--load", os.path.join(rec_dir, CHECKPOINT)] if source else ["--cell", cell]
+    profile, extra = cells.attach(cfg, view, rec_dir, ["--cell", cell]) if cell and cell.startswith(cells.PREFIX) else (None, [])
+    cmd = base_command(cfg, view, profile) + ["--play"]
+    cmd += ["--load", os.path.join(rec_dir, CHECKPOINT)] if source else ["--cell", cell, *extra]
     cmd += ["--run-seconds", str(seconds)]
 
     print(_instructions(name, seconds, cfg), flush=True)
