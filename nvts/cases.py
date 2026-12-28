@@ -18,10 +18,15 @@ WORLDS = {"view", "engine"}
 KEYS = {
     "id", "layer", "description", "notes", "world", "view_profile", "args", "seconds",
     "run_timeout", "load", "aids", "env", "shots", "checks", "console", "codemods",
-    "requires_plugins",
+    "requires_plugins", "requires_paths", "ini", "recording", "align",
 }
+# What a recording decides itself.
+NOT_WITH_RECORDING = {"args", "seconds", "load", "aids", "shots", "console", "ini", "view_profile"}
 SHOT_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*\.png$")
 ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+# The screenshots of a replay: before-mark.png, mark.png, after-mark.png, mark-2.png ...
+MARK_SHOT_RE = re.compile(r"^(?:before-|after-)?mark(?:-\d+)?\.png$")
+RECORDINGS = "recordings"
 
 
 class CaseError(ValueError):
@@ -79,13 +84,13 @@ def _validate(case: dict, source: str) -> None:
         raise bad(f"unknown key(s) {', '.join(unknown)} (known: {', '.join(sorted(KEYS))})")
     if case.get("world", "view") not in WORLDS:
         raise bad(f"world must be one of {sorted(WORLDS)}")
-    for key in ("layer", "description", "notes", "view_profile", "load"):
+    for key in ("layer", "description", "notes", "view_profile", "load", "recording"):
         if key in case and not isinstance(case[key], str):
             raise bad(f"{key} must be text")
-    for key in ("args", "shots", "checks", "codemods", "requires_plugins", "console"):
+    for key in ("args", "shots", "checks", "codemods", "requires_plugins", "requires_paths", "console"):
         if key in case and not isinstance(case[key], list):
             raise bad(f"{key} must be a list")
-    for key in ("codemods", "requires_plugins"):
+    for key in ("codemods", "requires_plugins", "requires_paths"):
         if not all(isinstance(v, str) and v for v in case.get(key) or []):
             raise bad(f"{key} must be a list of names")
     for key in ("seconds", "run_timeout"):
@@ -94,6 +99,16 @@ def _validate(case: dict, source: str) -> None:
     for key in ("aids", "env"):
         if key in case and not isinstance(case[key], dict):
             raise bad(f"{key} must be an object")
+    for section, values in (case.get("ini") or {}).items() if isinstance(case.get("ini", {}), dict) else [(None, None)]:
+        if not isinstance(values, dict) or not all(isinstance(v, (str, int, float)) for v in values.values()):
+            raise bad('ini must be {"<section>": {"<setting>": <value>}}')
+    if case.get("recording") and NOT_WITH_RECORDING & set(case):
+        raise bad(f"{', '.join(sorted(NOT_WITH_RECORDING & set(case)))} come(s) from the recording")
+    align = case.get("align", {})
+    if not isinstance(align, dict) or set(align) - {"units", "degrees"} or not all(map(_is_number, align.values())):
+        raise bad('align must be {"units": <number>, "degrees": <number>}')
+    if align and not case.get("recording"):
+        raise bad("align is for a case with a recording")
     for name in case.get("aids") or {}:
         if not name.startswith("NVF_"):
             raise bad(f"aid {name!r} is not an NVF_* variable (use env for others)")
@@ -129,6 +144,8 @@ def _validate(case: dict, source: str) -> None:
         except checks.CheckError as exc:
             raise bad(f"check {exc}") from None
         shot = checks.shots_named(spec)
+        if case.get("recording") and shot and MARK_SHOT_RE.match(shot):
+            continue
         if shot is not None and shot not in names:
             raise bad(f"check {spec!r} is about a screenshot the case does not take")
 
@@ -152,7 +169,9 @@ def _split(values: list[str] | None) -> list[str]:
 
 def load_cases(cfg: Config, layers: list[str] | None = None, only: list[str] | None = None) -> list[dict]:
     """Every case, or those of the named layers/ids; a name that matches nothing is an error."""
-    paths = sorted(glob.glob(os.path.join(glob.escape(cfg.cases_dir), "*.json")))
+    folder = glob.escape(cfg.cases_dir)
+    paths = sorted(glob.glob(os.path.join(folder, "*.json")))
+    paths += sorted(glob.glob(os.path.join(folder, RECORDINGS, "*", "case.json")))
     if not paths:
         raise CaseError(f"no case files in {cfg.cases_dir}")
     cases: list[dict] = []
@@ -160,6 +179,8 @@ def load_cases(cfg: Config, layers: list[str] | None = None, only: list[str] | N
     for path in paths:
         for item in _read(path):
             _validate(item, path)
+            if item.get("recording") and not os.path.exists(expand(cfg, item["recording"])):
+                raise CaseError(f"{path}: {item['id']}: no recording at {expand(cfg, item['recording'])}")
             if item["id"] in seen:
                 raise CaseError(f"duplicate case id {item['id']} in {seen[item['id']]} and {path}")
             seen[item["id"]] = path

@@ -11,9 +11,9 @@ from .engine import RunResult, new_dir
 
 def headline(results: list[RunResult]) -> str:
     """"5/6 passed, 1 failed, 1 flaky, 2 skipped": nothing hides behind the pass count."""
-    count = {s: sum(r.status == s for r in results) for s in ("pass", "fail", "error", "skip")}
+    count = {s: sum(r.status == s for r in results) for s in ("pass", "fail", "inconclusive", "error", "skip")}
     bits = [f"{count['pass']}/{len(results) - count['skip']} passed"]
-    for status, word in (("fail", "failed"), ("error", "did not run")):
+    for status, word in (("fail", "failed"), ("inconclusive", "too slow to tell"), ("error", "did not run")):
         if count[status]:
             bits.append(f"{count[status]} {word}")
     flaky = sum(r.flaky for r in results)

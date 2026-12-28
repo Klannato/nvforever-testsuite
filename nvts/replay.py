@@ -1,647 +1,567 @@
-"""Replay a recording by translating its trace into the engine's test aids.
+"""Play a recording again, unattended, and say how close it came.
 
-The replay loads the recording's checkpoint save and drives the player with
-NVF_PLAY_TEST_LOOK / MOVE / KEYS entries on the aids clock. It produces the
-same evidence bundle and flags hard failures; whether the symptom matches is
-reported as an image distance and a human verdict.
+``Plan`` turns a recording's timeline into the engine's test aids: where to
+look, what to press, which conversations to hold. Real time cannot simply be
+copied: a loading screen or a conversation takes as long as it takes. Each is a
+``Stop`` with room to spare, and everything after it moves along.
 
-Alignment checks are part of the result: recorded poses at regular waypoints
-and at each F10 mark are compared with the replay's motion trace. A replay
-that drifts out of tolerance fails its `align:path` / `align:mark#N` checks.
+The replay runs with the recorder too, so both sessions are described in the
+same way. ``compare`` checks that the player stood and looked where they did in
+the recording, and used the same things. A replay that got lost fails, whatever
+else it shows.
 """
 from __future__ import annotations
 
 import json
 import math
 import os
+from bisect import bisect_right
+from collections import Counter
+from dataclasses import dataclass
 
-from . import image
+from . import cases as cases_mod
+from . import image, timeline
 from .checks import profile_hash_of
 from .config import Config
-from .engine import MAX_ENV_CHARS, CheckResult, run_case
-from .record import load_recording, slug
-from .trace import WAYPOINT_INTERVAL_S, Poses, RecordingError, read_trace, sample_waypoints
-from .view import ensure_view
+from .engine import MAX_ENV_CHARS, CheckResult, RunResult, run_case
+from .record import error_kinds, load_recording
+from .timeline import Poses, RecordingError, Span, Timeline
 
-# The Run key. It is not replayed as a key: a held MOVE aid overrides the walk
-# switch every frame (test_aid.rs, keys_and_controls), so only ":walk" on the
-# MOVE entry itself makes the player walk.
-WALK_ACTION = "rec.shift"
-# Registered action -> engine KEYS name. Actions that only exist for the
-# recorder (mark/stop/F6/F7) are deliberately not replayed.
-KEYMAP = {
-    "rec.e": "e",
-    "rec.tab": "tab",
-    "rec.use": "mouse-left",
-    "rec.aim": "mouse-right",
-    "rec.middle": "mouse-middle",
-    "rec.enter": "enter",
-    "rec.esc": "esc",
-    "rec.up": "up",
-    "rec.down": "down",
-    "rec.left": "left",
-    "rec.right": "right",
-    "rec.sneak": "ctrl",
-    "rec.space": "space",
-    "rec.r": "r",
-    "rec.v": "v",
-    "rec.f": "f",
-    "rec.c": "c",
-    "rec.g": "g",
-    "rec.q": "q",
-    "rec.t": "t",
-    "rec.z": "z",
-    "rec.x": "x",
-    **{f"rec.d{n}": str(n) for n in range(1, 10)},
+# How far the replay may be from the recording: 150 game units are two metres.
+MAX_ANGLE = 2.0
+MAX_UNITS = 150.0
+# The replay is compared this often, with the closest moment within SLACK_S.
+POINT_EVERY_S = 2.0
+SLACK_S = 0.15
+NEAR_STOP_S = 3.0
+
+# Seconds of play after the last mark: what the moment led to.
+AFTER_MARK_S = 3.0
+# Room that a stop gets beyond what it took: the replay's disk may be slower.
+SPARE_S = {"load": 1.0, "door": 0.3, "talk": 1.0}
+CHOICE_S = 0.5  # the TALK aid thinks for a quarter of a second
+
+LOOK_STEP_S = 0.05
+LOOK_EPS = 0.1  # degrees
+# A look entry at least this often: the log says when each one came, which is how the
+# replay's clock is read afterwards.
+LOOK_BEAT_S = 2.0
+MAX_AID_CHARS = MAX_ENV_CHARS - 1000
+
+# Never pressed again: F10 opens the nearest container in a run with key aids.
+NOT_REPLAYED = {"f10", "f12"}
+MOVEMENT = ("Forward", "Back", "Slide Left", "Slide Right", "Sprint", "Run")
+KEY_NAMES = {
+    "left shift": "shift", "left ctrl": "ctrl", "left alt": "alt", "left mouse": "mouse-left",
+    "right mouse": "mouse-right", "middle mouse": "mouse-middle", "page up": "pageup", "page down": "pagedown",
 }
-# The motion trace writes heading and pitch in radians; NVF_PLAY_TEST_LOOK
-# takes compass heading and pitch in degrees (0 north, 90 east).
-LOOK_HZ = 20.0
-LOOK_EPS_HEADING_RAD = 0.002   # ~0.11 degrees
-LOOK_EPS_PITCH_RAD = 0.002
-# Look samples are thinned until they fit one environment variable.
-MAX_LOOK_CHARS = MAX_ENV_CHARS - 1000
-MIN_LOOK_HZ = 0.5
-MOVE_EPS = 0.02
-
-# Replay alignment defaults. An open-loop replay is never bit-exact, but it
-# should stay in the right spot: 150 game units is a couple of metres, 2
-# degrees barely moves the reticle. Override per run on the command line.
-DEFAULT_MAX_ALIGN_ANGLE_DEG = 2.0
-DEFAULT_MAX_ALIGN_POS_UNITS = 150.0
-TRACE_COVERAGE_TOLERANCE_S = 0.75
+# The Pip-Boy's pages are menus of their own; these keys turn to them.
+PIPBOY_PAGE = {"StatsMenu": "f1", "InventoryMenu": "f2", "MapMenu": "f3"}
+MESSAGE, DIALOG = "MessageMenu", "DialogMenu"
+# These close when what they are about is over.
+CLOSE_THEMSELVES = {DIALOG, MESSAGE, "LoadingMenu"}
 
 
-def _build_look(rows: list[dict], hz: float, eps_h: float, eps_p: float) -> list[str]:
-    look: list[str] = []
-    last_t = -1e9
-    last_h = last_p = None
-    step = 1.0 / hz
-    for row in rows:
-        try:
-            t = float(row["t"])
-            h = float(row["heading"])
-            p = float(row["pitch"])
-        except (TypeError, ValueError):
-            continue
-        if last_h is not None and t - last_t < step:
-            continue
-        if last_h is None or abs(h - last_h) > eps_h or abs(p - last_p) > eps_p:
-            look.append(
-                f"{t:.3f}:{math.degrees(h):.2f}:{math.degrees(p):.2f}"
-            )
-            last_t, last_h, last_p = t, h, p
-    return look
-
-
-def _event_time(entry: dict) -> float:
-    """Time on the motion-trace / replay-aid clock.
-
-    ``wall`` is derived from the engine log timestamps and follows the engine
-    clock through pauses; old recordings without it fall back to ``t``.
-    """
-    if entry.get("wall") is not None:
-        return float(entry["wall"])
-    return float(entry["t"])
-
-
-def _build_keys(key_events: list[dict], t_end: float) -> list[str]:
-    """Translate recorded presses into KEYS entries, pairing holds by wall time."""
-    pending: dict[str, float] = {}
-    entries: list[tuple[float, str]] = []
-
-    def add(key: str, start: float, end: float | None) -> None:
-        hold = "" if end is None or end - start < 0.03 else f":{end - start:.2f}"
-        entries.append((start, f"{start:.2f}:{key}{hold}"))
-
-    for entry in key_events:
-        key = KEYMAP.get(entry.get("name"))
-        if not key:
-            continue
-        t = _event_time(entry)
-        if entry.get("pressed"):
-            if key in pending:
-                # The release was lost (a menu took it): keep the press, as a tap.
-                add(key, pending[key], None)
-            pending[key] = t
-        elif key in pending:
-            add(key, pending.pop(key), t)
-    for key, start in pending.items():
-        add(key, start, max(start, t_end))  # still down when the recording ended
-    entries.sort(key=lambda item: item[0])
-    return [text for _t, text in entries]
-
-
-def _build_moves(rec: dict) -> list[str]:
-    """MOVE entries from the recorded stick/key axes, walking while Shift was down.
-
-    With Always Run on (the game's default) the Run key is the walk key; a
-    recording made with it off says ``"always_run": false``.
-    """
-    always_run = rec.get("always_run", True)
-    events = [(_event_time(e), "axis", e["move"]) for e in rec.get("axes") or []]
-    events += [
-        (_event_time(e), "run-key", bool(e.get("pressed")))
-        for e in rec.get("keys") or []
-        if e.get("name") == WALK_ACTION
-    ]
-    events.sort(key=lambda e: e[0])
-    move, run_key, last, out = (0.0, 0.0), False, None, []
-    for t, kind, value in events:
-        if kind == "axis":
-            move = (round(value[0], 2), round(value[1], 2))
-        else:
-            run_key = value
-        still = max(abs(move[0]), abs(move[1])) <= MOVE_EPS
-        walk = not still and run_key == always_run
-        now = (*move, walk)
-        if last and last[2] == walk and all(abs(a - b) <= MOVE_EPS for a, b in zip(now[:2], last[:2])):
-            continue
-        if last is None and still:
-            continue
-        last = now
-        out.append(f"{t:.2f}:{move[1]:.2f}:{move[0]:.2f}{':walk' if walk else ''}")
-    return out
-
-
-def build_schedule(rec: dict, rec_dir: str) -> dict:
-    trace_path = os.path.join(rec_dir, rec.get("motion_trace") or "motion.csv")
-    rows, header = read_trace(trace_path)
-
-    # Finest schedule that fits the environment-variable budget; coarse only
-    # for very long recordings, never the whole tour in 11-degree steps.
-    hz, eps_h, eps_p = LOOK_HZ, LOOK_EPS_HEADING_RAD, LOOK_EPS_PITCH_RAD
-    look = _build_look(rows, hz, eps_h, eps_p)
-    while len(",".join(look)) > MAX_LOOK_CHARS and hz > MIN_LOOK_HZ:
-        hz, eps_h, eps_p = max(MIN_LOOK_HZ, hz * 0.75), eps_h * 1.2, eps_p * 1.2
-        look = _build_look(rows, hz, eps_h, eps_p)
-
-    t_end = Poses(rows).end or 0.0
-    moves = _build_moves(rec)
-    keys = _build_keys(rec.get("keys") or [], t_end)
-    aids = {
-        name: ",".join(entries)
-        for name, entries in (
-            ("NVF_PLAY_TEST_LOOK", look), ("NVF_PLAY_TEST_MOVE", moves), ("NVF_PLAY_TEST_KEYS", keys),
-        )
-        if entries
-    }
-    for name, value in aids.items():
-        if len(value) > MAX_ENV_CHARS:
-            raise RecordingError(f"the recording is too long to replay: {name} needs {len(value)} characters")
-
-    marks = [_event_time(m) for m in rec.get("marks") or []]
-    mark = marks[0] if marks else t_end
-    return {
-        "aids": aids,
-        "look": len(look),
-        "look_hz": round(hz, 2),
-        "moves": len(moves),
-        "keys": len(keys),
-        "trace_rows": len(rows),
-        "trace_header": header,
-        "t_end": t_end,
-        "mark": mark,
-        "end_seconds": int(math.ceil(max(t_end, *marks, mark) + 8)),
-    }
-
-
-def _wrap_deg(delta: float) -> float:
-    return (delta + 180.0) % 360.0 - 180.0
-
-
-def _poses(path: str) -> Poses:
-    try:
-        return Poses(read_trace(path)[0])
-    except (OSError, ValueError):
-        return Poses([])
-
-
-def _pose_comparison(
-    recorded: Poses, replayed: Poses, t_target: float, tolerance: float = TRACE_COVERAGE_TOLERANCE_S
-) -> dict | None:
-    rec_pose, rep_pose = recorded.nearest(t_target), replayed.nearest(t_target)
-    if not rec_pose or not rep_pose:
+def key_of(action: str) -> str | None:
+    """The NVF_PLAY_TEST_KEYS name of a recorded action."""
+    name = action.removeprefix("rec.")
+    if name in ("mark", "stop"):
         return None
-    out: dict = {"target_time_s": round(t_target, 3)}
-    if abs(rec_pose["t"] - t_target) > tolerance:
-        out["skipped"] = (
-            f"recording trace ends at {rec_pose['t']:.2f}s, before the target at {t_target:.2f}s"
-        )
-    elif abs(rep_pose["t"] - t_target) > tolerance:
-        out["skipped"] = (
-            f"replay trace nearest row is {rep_pose['t']:.2f}s, not within {tolerance:.2f}s of {t_target:.2f}s"
-        )
-    else:
-        out.update(recorded=rec_pose, replay=rep_pose, **_pose_delta(rec_pose, rep_pose))
-    return out
+    return name.replace("pad-Dpad", "pad-D-Pad ")
 
 
-def _pose_samples(recorded: Poses, replayed: Poses, count: int = 8) -> list[dict]:
-    """Pose deltas at points spread across the recorded trace's coverage."""
-    end = min(recorded.end or 0.0, replayed.end or 0.0)
-    if end <= 0:
-        return []
-    out: list[dict] = []
-    for i in range(count):
-        t = end * (0.1 + 0.85 * i / max(1, count - 1))
-        cmp_ = _pose_comparison(recorded, replayed, t)
-        if cmp_ and "skipped" not in cmp_:
-            out.append(
-                {
-                    "t": round(t, 2),
-                    "d_heading_deg": cmp_["delta_heading_deg"],
-                    "d_pitch_deg": cmp_["delta_pitch_deg"],
-                    "d_pos_units": cmp_.get("delta_pos_units"),
-                }
-            )
-    return out
+def _key_named(setting: str) -> str:
+    name = setting.partition(",")[0].strip().lower()
+    return KEY_NAMES.get(name, name)
 
 
-def _pose_delta(rec_pose: dict, rep_pose: dict) -> dict:
-    out = {
-        "delta_time_s": round(rep_pose["t"] - rec_pose["t"], 3),
-        "delta_heading_deg": round(
-            _wrap_deg(rep_pose["heading_deg"] - rec_pose["heading_deg"]), 2
-        ),
-        "delta_pitch_deg": round(rep_pose["pitch_deg"] - rec_pose["pitch_deg"], 2),
-    }
-    if all(k in rec_pose and k in rep_pose for k in ("x", "y", "z")):
-        dist = math.sqrt(
-            sum((rep_pose[k] - rec_pose[k]) ** 2 for k in ("x", "y", "z"))
-        )
-        out["delta_pos_units"] = round(dist, 1)
-    return out
+def _turn(a: float, b: float) -> float:
+    """The angle between two headings, in degrees."""
+    return abs((a - b + 180.0) % 360.0 - 180.0)
 
 
-def _alignment_entry(
-    kind: str,
-    t_target: float,
-    rec_pose: dict | None,
-    rep_pose: dict | None,
-    max_angle_deg: float,
-    max_pos_units: float,
-    index: int | None = None,
-) -> dict:
-    entry: dict = {"kind": kind, "t": round(t_target, 3)}
-    if index is not None:
-        entry["index"] = index
-    if rec_pose is None or abs(rec_pose["t"] - t_target) > TRACE_COVERAGE_TOLERANCE_S:
-        if rec_pose is not None and rec_pose["t"] < t_target:
-            why = (
-                f"recording trace ends at {rec_pose['t']:.2f}s, "
-                f"before the target at {t_target:.2f}s"
-            )
-        elif rec_pose is not None:
-            why = (
-                f"recording trace nearest row is {rec_pose['t']:.2f}s, "
-                f"not within {TRACE_COVERAGE_TOLERANCE_S:.2f}s of {t_target:.2f}s"
-            )
-        else:
-            why = "recording trace is empty"
-        entry.update(ok=None, skipped=why)
-        return entry
-    if rep_pose is None:
-        entry.update(ok=False, detail="replay trace is empty")
-        return entry
-    if abs(rep_pose["t"] - t_target) > TRACE_COVERAGE_TOLERANCE_S:
-        entry.update(
-            ok=False,
-            detail=(
-                f"replay trace nearest row is {rep_pose['t']:.2f}s, "
-                f"not within {TRACE_COVERAGE_TOLERANCE_S:.2f}s of {t_target:.2f}s"
-            ),
-        )
-        return entry
-    delta = _pose_delta(rec_pose, rep_pose)
-    angle = max(abs(delta["delta_heading_deg"]), abs(delta["delta_pitch_deg"]))
-    pos = delta.get("delta_pos_units")
-    ok = angle <= max_angle_deg and (pos is None or pos <= max_pos_units)
-    entry.update(ok=ok, recorded=rec_pose, replay=rep_pose)
-    entry.update(delta)
-    return entry
+@dataclass
+class Stop:
+    """A stretch both sessions wait out: its recorded bounds in play time, and its length in the replay."""
+
+    start: float
+    end: float
+    length: float
 
 
-def _waypoint_pose(entry: dict, recorded: Poses) -> tuple[float, dict | None]:
-    """Read a stored or sampled waypoint as (target time, recorded pose)."""
-    target = entry.get("t")
-    pose = entry.get("pose")
-    if isinstance(pose, dict):
-        target_t = float(target if target is not None else pose.get("t", 0.0))
-        out = dict(pose)
-        out["t"] = float(out.get("t", target_t))
-        return target_t, out
-    if target is None:
-        return 0.0, None
-    target_t = float(target)
-    if "heading_deg" in entry and "pitch_deg" in entry:
-        out = {
-            "t": float(entry.get("trace_t", target_t)),
-            "heading_deg": float(entry["heading_deg"]),
-            "pitch_deg": float(entry["pitch_deg"]),
+class Plan:
+    """What to press, and when. ``lost`` is a replay that lost its way: the next one waits
+    as long as that one had to, and is put back where the player stood."""
+
+    def __init__(self, rec: dict, tl: Timeline, lost: Timeline | None = None):
+        self.tl = tl
+        self.controls = {s: dict(v) for s, v in (rec.get("controls") or {}).items()}
+        self.skip = NOT_REPLAYED | {k.lower().removeprefix("key") for k in rec.get("mark_keys") or []}
+        self.until = self._until(rec)
+        self.marks = [m for m in tl.marks if m["t"] <= self.until]
+        self.stops = self._stops(_took(lost) if lost else {})
+        self.chosen = any(a["button"] for a in tl.answers if a["t"] <= self.until)
+        self.warnings: list[str] = []
+        self.look_times: list[float] = []
+
+        presses = self._presses()
+        uses = self._uses(presses) if lost else []
+        pads = sum(key.startswith("pad-") for _a, _b, key in presses)
+        if pads > len(presses) / 2:
+            self.controls.setdefault("Controls", {})["Input Device"] = "Controller"
+        self.controller = self.controls.get("Controls", {}).get("Input Device") == "Controller"
+
+        script, closing = self._menus()
+        self.entries = {
+            "NVF_PLAY_TEST_KEYS": self._keys(presses, closing),
+            "NVF_PLAY_TEST_MOVE": self._moves(presses),
+            "NVF_PLAY_TEST_TALK": self._talks(),
+            "NVF_PLAY_TEST_SCRIPT": script + uses,
+            "NVF_PLAY_TEST_LOOK": self._looks(),
+            # GOTO counts from the start of the run even when the other aids are held back.
+            "NVF_PLAY_TEST_GOTO": [(t + lost.aids_late, place) for t, place in self._places()] if lost else [],
         }
-        for axis in ("x", "y", "z"):
-            if axis in entry:
-                out[axis] = float(entry[axis])
-        return target_t, out
-    return target_t, recorded.nearest(target_t)
+
+    # --- time ----------------------------------------------------------------
+
+    def _until(self, rec: dict) -> float:
+        """Where the replay ends, in recorded time: soon after the last mark."""
+        if rec.get("crashed"):
+            return self.tl.end
+        ends = [m["t"] + AFTER_MARK_S for m in self.tl.marks]
+        ends += [k["t"] for k in self.tl.keys if k["name"] == "rec.stop" and k["pressed"]]
+        return min(self.tl.end, max(ends, default=self.tl.end))
+
+    def _stops(self, measured: dict[tuple[str, int], float]) -> list[Stop]:
+        out: list[Stop] = []
+        count: Counter[str] = Counter()
+        for span in sorted(self.tl.of("load", "door", "talk"), key=lambda s: s.start):
+            nth = (span.kind, count[span.kind])
+            count[span.kind] += 1
+            if span.start >= self.until:
+                continue
+            start, end = self.tl.play(span.start), self.tl.play(self.tl.until(span))
+            took = max(end - start, measured.get(nth, 0.0))
+            if span.kind == "talk":
+                took = max(took, span.said + CHOICE_S * (len(span.steps) + 1))
+            more = took + SPARE_S[span.kind] - (end - start)
+            if out and start <= out[-1].end:  # a door in a conversation, a load after a door
+                last = out[-1]
+                last.length += max(0.0, end - last.end) + more
+                last.end = max(last.end, end)
+            else:
+                out.append(Stop(start, end, end - start + more))
+        return out
+
+    def at(self, t: float) -> float:
+        """When recorded time ``t`` comes in the replay, on the test aids' clock."""
+        t = self.tl.play(t)
+        later = 0.0
+        for stop in self.stops:
+            if t < stop.end:
+                return later + min(t, stop.start + stop.length)
+            later += stop.length - (stop.end - stop.start)
+        return t + later
+
+    @property
+    def seconds(self) -> int:
+        """How long the replay runs. The aids' clock falls behind in a loading screen's long frames."""
+        return math.ceil(self.at(self.until)) + 4 + 3 * len(self.tl.of("load"))
+
+    # --- the test aids ---------------------------------------------------------
+
+    def _presses(self) -> list[tuple[float, float, str]]:
+        """(down, up, key) in recorded time, for the keys to press again."""
+        movement = {_key_named(self.controls.get("Controls", {}).get(m, "")) for m in MOVEMENT} | set("wasd") | {"shift"}
+        over = [self.tl.until(s) for s in self.tl.spans]
+        menus: list[tuple[float, float]] = []
+        for start, end in sorted((s.start, self.tl.until(s)) for s in self.tl.of("menu")):
+            if menus and start - menus[-1][1] < 0.1:  # the Pip-Boy's next page
+                start, end = menus[-1][0], max(end, menus.pop()[1])
+            menus.append((start, end))
+        found: list[tuple[float, float, str]] = []
+        down: dict[str, float] = {}
+        for event in [*self.tl.keys, *({"t": self.until, "name": n, "pressed": False} for n in
+                                       {k["name"] for k in self.tl.keys})]:
+            key, t = key_of(event["name"]), min(event["t"], self.until)
+            if not key or key in self.skip:
+                continue
+            if event["pressed"]:
+                # The recorder sees a key go up when a menu opens and down when it closes.
+                held = next((p for p in reversed(found) if p[2] == key), None) if key in movement else None
+                if held and any(abs(held[1] - a) < 0.08 and abs(t - b) < 0.08 for a, b in menus):
+                    found.remove(held)
+                    t = held[0]
+                down.setdefault(key, t)
+            elif key in down and (start := down.pop(key)) < self.until:
+                found.append((start, t, key))
+        # E starts a conversation; the TALK aid does that instead, and goes on to answer.
+        for talk in self.tl.of("talk"):
+            started = [p for p in found if talk.who and p[2] not in movement and -0.6 <= p[0] - talk.start <= 0.05]
+            if started:
+                found.remove(max(started))
+        out = []
+        for start, end, key in found:
+            # The key that closed a menu is seen going down when the game goes on.
+            if key not in movement and end - start < 0.5 and any(-0.05 <= start - t <= 0.1 for t in over):
+                continue
+            # A key held through a loading screen is let go before it; walking goes on after it.
+            out += [(s, e, key) for s, e in self._outside(start, end) if s == start or key in movement]
+        return sorted(out)
+
+    def _outside(self, start: float, end: float) -> list[tuple[float, float]]:
+        """The parts of a stretch of recorded time in which the player could act."""
+        out = []
+        for held, freed in self.tl.held_up():
+            if held >= end:
+                break
+            if start <= held:  # the key that opened a door has the door's own time stamp
+                out.append((start, held))
+            start = max(start, freed)
+        return out + ([(start, end)] if start < end or not out and start == end else [])
+
+    def _menus(self) -> tuple[list[tuple[float, str]], list[tuple[float, str]]]:
+        """(answers to message boxes, keys that close the other menus)."""
+        script, closing = [], []
+        menus = sorted((s for s in self.tl.of("menu") if s.start < self.until), key=lambda s: s.start)
+        for menu in menus:
+            if menu.who not in CLOSE_THEMSELVES:
+                done = [d["what"] for d in self.tl.in_menus if menu.start <= d["t"] <= self.tl.until(menu)]
+                self.warnings.append(f"{menu.who} at {menu.start:.0f} s: opened and closed, but what was done in it is "
+                                     f"not repeated{': ' + '; '.join(done[:5]) if done else ''}")
+            if menu.end is None or menu.end > self.until:
+                continue
+            when = self.at(menu.end)
+            answer = next((a for a in self.tl.answers if abs(a["t"] - menu.end) < 0.1), None)
+            following = next((m.who for m in menus if m is not menu and 0 <= m.start - menu.end < 0.1), None)
+            if answer and self.chosen:
+                script.append((when, "close" if answer["button"] is None else f"button:{answer['button']}"))
+            elif answer:
+                pass  # see aids(): boxes with nothing to choose go away by themselves
+            elif menu.who in PIPBOY_PAGE and following in PIPBOY_PAGE:
+                closing.append((when, PIPBOY_PAGE[following]))
+            elif menu.who not in CLOSE_THEMSELVES:
+                closing.append((when, "esc"))
+        return script, closing
+
+    def _keys(self, presses, closing) -> list[tuple[float, str]]:
+        out = list(closing)
+        for start, end, key in presses:
+            if self.controller or key not in self._walking(presses):
+                hold = self.at(end) - self.at(start)
+                out.append((self.at(start), f"{key}:{hold:.2f}" if hold >= 0.03 else key))
+        return out
+
+    def _walking(self, presses) -> set[str]:
+        """The movement keys, when the MOVE aid stands in for them."""
+        keys = {_key_named(self.controls.get("Controls", {}).get(m, d)) for m, d in zip(MOVEMENT[:4], "WSAD")}
+        moved = any(max(map(abs, a["move"])) > 0.1 for a in self.tl.axes if a["t"] <= self.until)
+        return keys if moved and not any(key in keys for _a, _b, key in presses) else set()
+
+    def _moves(self, presses) -> list[tuple[float, str]]:
+        """The stick; or the movement keys, when they are keys the recorder cannot see."""
+        if not self.controller and not self._walking(presses):
+            return []
+        events = [(a["t"], a["move"]) for a in self.tl.axes if a["t"] < self.until]
+        for start, end in self.tl.held_up():
+            going = [move for t, move in events if t <= start]
+            back = [move for t, move in events if t <= end]
+            events += [(start, [0.0, 0.0]), (end, back[-1] if back else (going or [[0.0, 0.0]])[-1])]
+        out, last, last_t = [], (0.0, 0.0), -1.0
+        for t, move in sorted([*events, (self.until, [0.0, 0.0])], key=lambda e: e[0]):
+            now = (round(move[1], 1), round(move[0], 1))
+            if now == last or (t - last_t < LOOK_STEP_S and now != (0.0, 0.0)):
+                continue
+            out.append((self.at(t), f"{now[0]:g}:{now[1]:g}"))
+            last, last_t = now, t
+        return out
+
+    def _talks(self) -> list[tuple[float, str]]:
+        out, free_from = [], 0.0
+        for talk in sorted(self.tl.of("talk"), key=lambda s: s.start):
+            if talk.start >= self.until:
+                break
+            steps = "=" + "|".join(talk.steps) if talk.steps else ""
+            when = self.at(talk.start)
+            # Steps for a conversation that a script begins wait for it.
+            out.append((when, f"0x{talk.who}{steps}") if talk.who else (max(free_from, when - 10.0), f"*{steps}"))
+            free_from = self.at(self.tl.until(talk))
+        return out
+
+    def _uses(self, presses: list) -> list[tuple[float, str]]:
+        """What the player used, to be used wherever the crosshair is; takes the key presses for it out."""
+        spoken_to = {t.who for t in self.tl.of("talk")}
+        out = []
+        for use in self.tl.used:
+            # References made during play have another number next time; the TALK aid does the talking.
+            if use["t"] > self.until or use["ref"].startswith("FF") or use["ref"] in spoken_to:
+                continue
+            for press in [p for p in presses if abs(p[0] - use["t"]) < 0.1 and p[1] - p[0] < 0.5]:
+                presses.remove(press)
+            out.append((self.at(use["t"]), f"activate:0x{use['ref']}"))
+        return out
+
+    def _places(self) -> list[tuple[float, str]]:
+        """Where the player came to a stand or used something, to be put there again."""
+        found, last, since, moved = [], None, 0.0, True
+        for t, *place, _heading, _pitch in self.tl.poses.rows:
+            if t > self.until:
+                break
+            if not self.tl.free(t):
+                last, moved = None, True
+            elif last is None or math.dist(place, last) > 1.0:
+                moved, last, since = moved or last is not None, place, t
+            elif moved and t - since > 0.3:
+                found.append((since + 0.3, place))
+                moved = False
+        for use in self.tl.used:
+            before = use["t"] - 0.25
+            if use["t"] <= self.until and self.tl.free(before) and (pose := self.tl.poses.at(before)):
+                found.append((before, pose[1:4]))
+        # The feet go on whatever is under the point, so it is a little above them.
+        return [(self.at(t), f"{x:.0f}:{y:.0f}:{z + 8:.0f}") for t, (x, y, z) in found]
+
+    def _looks(self) -> list[tuple[float, str]]:
+        """The view, as finely as one environment variable holds."""
+        step, eps, beat = LOOK_STEP_S, LOOK_EPS, LOOK_BEAT_S
+        while True:
+            out, times, last = [], [], None
+            for t, _x, _y, _z, heading, pitch in self.tl.poses.rows:
+                if t > self.until:
+                    break
+                if not self.tl.free(t):
+                    last = None
+                    continue
+                if last and (t - last[0] < step or (
+                    t - last[0] < beat and _turn(heading, last[1]) <= eps and abs(pitch - last[2]) <= eps
+                )):
+                    continue
+                last = (t, heading, pitch)
+                times.append(self.at(t))
+                out.append((times[-1], f"{heading:.1f}:{pitch:.1f}"))
+            if sum(len(text) + 9 for _t, text in out) <= MAX_AID_CHARS or step > 2.0:
+                self.look_times = times
+                return out
+            step, eps, beat = step * 1.4, eps * 1.2, beat * 1.2
+
+    def aids(self) -> dict[str, str]:
+        out = {}
+        for name, entries in self.entries.items():
+            if entries:
+                between = ";" if name.endswith("TALK") else ","
+                out[name] = between.join(f"{t:.2f}:{text}" for t, text in sorted(entries))
+                if len(out[name]) > MAX_ENV_CHARS:
+                    raise RecordingError(f"the recording is too long to replay: {name} needs {len(out[name])} "
+                                         "characters; mark the moment sooner after the start")
+        boxes = [self.tl.until(s) - s.start for s in self.tl.of("menu") if s.who == MESSAGE and s.start < self.until]
+        if boxes and self.chosen:
+            # Answered when they were; one the recording does not have still goes away.
+            out["NVF_PLAY_TEST_SCRIPT_MENUS"] = str(math.ceil(max(boxes)) + 5)
+        elif boxes:
+            out["NVF_PLAY_TEST_SCRIPT_MENUS"] = f"{sum(boxes) / len(boxes):.2f}"
+        return out
+
+    def shots(self) -> list[tuple[float, str]]:
+        out = []
+        for i, mark in enumerate(self.marks or [{"t": self.until}], start=1):
+            when, number = self.at(mark["t"]), "" if i == 1 else f"-{i}"
+            out += [(max(0.0, when - 1.0), f"before-mark{number}.png"), (when, f"mark{number}.png"),
+                    (when + 2.0, f"after-mark{number}.png")]
+        return out
 
 
-def _worst(entries: list[dict]) -> tuple[str, dict]:
-    worst_angle = None
-    worst_pos = None
-    for entry in entries:
-        if "delta_heading_deg" not in entry:
-            continue
-        angle = max(abs(entry["delta_heading_deg"]), abs(entry["delta_pitch_deg"]))
-        if worst_angle is None or angle > worst_angle[0]:
-            worst_angle = (angle, entry)
-        pos = entry.get("delta_pos_units")
-        if pos is not None and (worst_pos is None or pos > worst_pos[0]):
-            worst_pos = (pos, entry)
-    bits = []
-    if worst_pos is not None:
-        bits.append(f"eye {worst_pos[0]:.1f} units @{worst_pos[1]['t']:.2f}s")
-    if worst_angle is not None:
-        bits.append(f"angle {worst_angle[0]:.2f} deg @{worst_angle[1]['t']:.2f}s")
-    worst = {}
-    if worst_pos is not None:
-        worst["pos_units"] = round(worst_pos[0], 1)
-        worst["pos_t"] = worst_pos[1]["t"]
-    if worst_angle is not None:
-        worst["angle_deg"] = round(worst_angle[0], 2)
-        worst["angle_t"] = worst_angle[1]["t"]
-    return (", ".join(bits) if bits else "no compared points"), worst
+# --- how close it came --------------------------------------------------------
 
 
-def evaluate_alignment(
-    rec: dict,
-    rec_dir: str,
-    replay_trace: str,
-    max_angle_deg: float = DEFAULT_MAX_ALIGN_ANGLE_DEG,
-    max_pos_units: float = DEFAULT_MAX_ALIGN_POS_UNITS,
-    interval: float = WAYPOINT_INTERVAL_S,
-) -> dict:
-    """Compare recorded waypoints and F10 marks with the replay trace.
+class Clock:
+    """The test aids' clock against the log's: the log has a line for every look entry."""
 
-    New recordings carry ``waypoints`` sampled from their motion trace every
-    ``interval`` seconds. Older recordings fall back to sampling the recorded
-    trace at replay time, so the check works for them too. Each F10 mark is
-    checked at the wall-clock time it was pressed; if the recording trace ends
-    before that time the mark is reported as unverified (skipped), never
-    compared against the frozen last trace row.
-    """
-    rec_trace = os.path.join(rec_dir, rec.get("motion_trace") or "motion.csv")
-    limits = {
-        "angle_deg": float(max_angle_deg),
-        "pos_units": float(max_pos_units),
-        "coverage_s": TRACE_COVERAGE_TOLERANCE_S,
-    }
-    rec_rows: list[dict] = []
-    rep_rows: list[dict] = []
-    error = None
-    try:
-        rec_rows, _ = read_trace(rec_trace)
-    except (OSError, ValueError) as exc:
-        error = f"cannot read recording trace: {exc}"
-    try:
-        rep_rows, _ = read_trace(replay_trace)
-    except (OSError, ValueError) as exc:
-        if error is None:
-            error = f"cannot read replay trace: {exc}"
+    def __init__(self, planned: list[float], logged: list[float]):
+        self.planned, self.logged = planned[: len(logged)], logged[: len(planned)]
 
-    stored = rec.get("waypoints")
-    if isinstance(stored, list) and stored:
-        source = "recording.json"
-        raw_waypoints = stored
+    def __call__(self, t: float) -> float:
+        i = bisect_right(self.planned, t)
+        if not self.planned:
+            return t
+        if 0 < i < len(self.planned) and self.planned[i] > self.planned[i - 1]:
+            a, b = self.planned[i - 1], self.planned[i]
+            return self.logged[i - 1] + (t - a) / (b - a) * (self.logged[i] - self.logged[i - 1])
+        i = min(max(i - 1, 0), len(self.planned) - 1)
+        return self.logged[i] + t - self.planned[i]
+
+
+def _closest(want: tuple, poses: Poses, t: float, angle: float, units: float) -> tuple[float, float] | None:
+    """(units away, degrees turned) of the replay's pose closest to ``want`` around ``t``."""
+    near = poses.between(t - SLACK_S, t + SLACK_S)
+    if (now := poses.at(t)) is not None:
+        near = [now, *near]
+    off = [(math.dist(want[1:4], got[1:4]), max(_turn(want[4], got[4]), abs(want[5] - got[5]))) for got in near]
+    return min(off, key=lambda o: max(o[0] / units, o[1] / angle), default=None)
+
+
+def compare(plan: Plan, played: Timeline, angle: float = MAX_ANGLE, units: float = MAX_UNITS) -> dict:
+    """Where the replay was against the recording: at the marks, along the way, and what it used."""
+    clock = Clock(plan.look_times, played.looks)
+
+    def point(t: float) -> dict | None:
+        want = plan.tl.poses.at(t)
+        if want is None:
+            return None
+        off = _closest(want, played.poses, clock(plan.at(t)), angle, units)
+        if off is None:
+            return {"t": round(t, 1), "ok": False}
+        return {"t": round(t, 1), "ok": off[0] <= units and off[1] <= angle,
+                "units": round(off[0], 1), "degrees": round(off[1], 2)}
+
+    edges = [t for stretch in plan.tl.held_up() for t in stretch]
+
+    def fair(t: float) -> bool:
+        """Not while either is held up: somebody walks up to talk a little sooner or later."""
+        near = any(abs(t - edge) < NEAR_STOP_S for edge in edges)
+        return plan.tl.free(t) and (played.free(clock(plan.at(t))) or not near)
+
+    ticks = [POINT_EVERY_S * i for i in range(1, int(plan.until / POINT_EVERY_S) + 1)]
+    path = [p for t in ticks if fair(t) and (p := point(t))]
+    # References made during play get their number from what happened before.
+    used = [u for u in plan.tl.used if u["t"] <= plan.until and not u["ref"].startswith("FF")]
+    have = Counter(u["ref"] for u in played.used)
+    missed = []
+    for u in used:
+        have[u["ref"]] -= 1
+        if have[u["ref"]] < 0:
+            missed.append(u)
+    doors = [s.start for s in plan.tl.of("load") if s.start < plan.until]
+    return {"limits": {"units": units, "degrees": angle}, "path": path,
+            "marks": [point(m["t"]) for m in plan.marks], "used": len(used), "not_used": missed,
+            # Coordinates start anew indoors, so being in the wrong place can look right.
+            "not_loaded": [round(t, 1) for t in doors[len(played.of("load")) :]]}
+
+
+def _off(p: dict) -> str:
+    return f"{p['units']:g} units and {p['degrees']:g} degrees off" if "units" in p else "the replay was over by then"
+
+
+def alignment_checks(found: dict) -> list[CheckResult]:
+    limits = f"limits {found['limits']['units']:g} units, {found['limits']['degrees']:g} degrees"
+    out = []
+    path = found["path"]
+    if not path:
+        out.append(CheckResult("align:path", None, "nothing to compare"))
+    elif bad := [p for p in path if not p["ok"]]:
+        out.append(CheckResult("align:path", False, f"left the recorded path at {bad[0]['t']:g} s: {_off(bad[0])}; "
+                                                    f"{len(bad)}/{len(path)} points out ({limits})"))
     else:
-        source = f"recorded trace every {interval:g}s"
-        raw_waypoints = sample_waypoints(rec_rows, interval) if rec_rows else []
-
-    recorded, replayed = Poses(rec_rows), Poses(rep_rows)
-    waypoints: list[dict] = []
-    for wp in raw_waypoints:
-        target_t, rec_pose = _waypoint_pose(wp, recorded)
-        rep_pose = replayed.nearest(target_t)
-        waypoints.append(
-            _alignment_entry(
-                "waypoint",
-                target_t,
-                rec_pose,
-                rep_pose,
-                limits["angle_deg"],
-                limits["pos_units"],
-            )
-        )
-
-    marks: list[dict] = []
-    for i, mark in enumerate(rec.get("marks") or [], start=1):
-        target_t = _event_time(mark)
-        index = int(mark.get("index") or i)
-        rec_pose, rep_pose = recorded.nearest(target_t), replayed.nearest(target_t)
-        marks.append(
-            _alignment_entry(
-                "mark",
-                target_t,
-                rec_pose,
-                rep_pose,
-                limits["angle_deg"],
-                limits["pos_units"],
-                index=index,
-            )
-        )
-
-    _text, worst = _worst(waypoints + marks)
-    out = {
-        "limits": limits,
-        "waypoints_source": source,
-        "recording_trace_end_s": recorded.end,
-        "replay_trace_end_s": replayed.end,
-        "waypoints": waypoints,
-        "marks": marks,
-        "worst": worst,
-    }
-    if error:
-        out["error"] = error
+        far, turned = max(path, key=lambda p: p["units"]), max(path, key=lambda p: p["degrees"])
+        out.append(CheckResult("align:path", True, f"{len(path)} points; at most {far['units']:g} units off (at {far['t']:g} s) "
+                                                   f"and {turned['degrees']:g} degrees (at {turned['t']:g} s) ({limits})"))
+    for i, mark in enumerate(found["marks"], start=1):
+        if mark is None:
+            out.append(CheckResult(f"align:mark#{i}", None, "the recording has no pose there"))
+        else:
+            out.append(CheckResult(f"align:mark#{i}", mark["ok"], f"{_off(mark)} ({limits})"))
+    if found["not_loaded"]:
+        out.append(CheckResult("align:loads", False, f"{len(found['not_loaded'])} loading screen(s) of the recording did "
+                                                     "not come: it went through a door that the replay did not"))
+    if found["used"]:
+        missed = found["not_used"]
+        what = ", ".join(f"{u['ref']} (at {u['t']:.0f} s)" for u in missed[:5])
+        out.append(CheckResult("align:used", not missed, f"did not use {what}" if missed else
+                               f"used the same {found['used']} thing(s)"))
     return out
 
 
-def _entry_delta_text(entry: dict) -> str:
-    if "delta_heading_deg" not in entry:
-        return entry.get("detail") or "not compared"
-    bits = [
-        f"heading {entry['delta_heading_deg']:+.2f} deg",
-        f"pitch {entry['delta_pitch_deg']:+.2f} deg",
-    ]
-    if "delta_pos_units" in entry:
-        bits.append(f"eye {entry['delta_pos_units']:.1f} units")
-    return ", ".join(bits)
+# --- running it ----------------------------------------------------------------
 
 
-def alignment_checks(alignment: dict) -> list[CheckResult]:
-    """Turn an alignment payload into pass/fail/skipped test checks."""
-    limits = alignment.get("limits") or {}
-    max_ang = float(limits.get("angle_deg", DEFAULT_MAX_ALIGN_ANGLE_DEG))
-    max_pos = float(limits.get("pos_units", DEFAULT_MAX_ALIGN_POS_UNITS))
-    limit_text = f"limits eye {max_pos:g} units, angle {max_ang:g} deg"
-    checks: list[CheckResult] = []
-
-    waypoints = alignment.get("waypoints") or []
-    if alignment.get("error"):
-        checks.append(CheckResult("align:path", False, alignment["error"]))
-    elif not waypoints:
-        checks.append(CheckResult("align:path", None, "no waypoints in the recording"))
-    else:
-        bad = [w for w in waypoints if w.get("ok") is False]
-        skipped = [w for w in waypoints if w.get("ok") is None]
-        passed = sum(1 for w in waypoints if w.get("ok") is True)
-        worst_text, _worst_obj = _worst(waypoints)
-        if bad:
-            first = bad[0]
-            detail = (
-                f"{len(bad)}/{len(waypoints)} waypoints out of tolerance ({limit_text}); "
-                f"first at {first['t']:.2f}s ({_entry_delta_text(first)}); worst {worst_text}"
-            )
-            checks.append(CheckResult("align:path", False, detail))
-        elif skipped and not passed:
-            checks.append(
-                CheckResult("align:path", None, f"{len(skipped)} waypoints skipped; {worst_text}")
-            )
-        elif skipped:
-            checks.append(
-                CheckResult(
-                    "align:path",
-                    True,
-                    f"{passed}/{len(waypoints)} compared within tolerance ({limit_text}); "
-                    f"{len(skipped)} skipped; worst {worst_text}",
-                )
-            )
-        else:
-            checks.append(
-                CheckResult(
-                    "align:path",
-                    True,
-                    f"{len(waypoints)} waypoints within tolerance ({limit_text}); worst {worst_text}",
-                )
-            )
-
-    for mark in alignment.get("marks") or []:
-        name = f"align:mark#{mark.get('index')}"
-        if mark.get("ok") is None:
-            checks.append(CheckResult(name, None, mark.get("skipped") or "not verifiable"))
-        elif mark.get("ok") is False and mark.get("detail"):
-            checks.append(CheckResult(name, False, mark["detail"]))
-        else:
-            checks.append(
-                CheckResult(
-                    name,
-                    bool(mark.get("ok")),
-                    f"{_entry_delta_text(mark)} ({limit_text})",
-                )
-            )
-    return checks
+def _symptoms(rec: dict, result: RunResult, log: str) -> list[str]:
+    """What went wrong in the recording, and whether it did again."""
+    out = []
+    crashed = bool(result.exit_code) and not result.timed_out
+    if rec.get("crashed"):
+        out.append("the game ended with an error again" if crashed else "the game did not end with an error this time")
+    elif crashed:
+        out.append("the game ended with an error, which it did not in the recording")
+    before, now = rec.get("errors") or [], error_kinds(log)
+    for words, kinds in (("again", [e for e in now if e in before]), ("new", [e for e in now if e not in before]),
+                         ("gone", [e for e in before if e not in now])):
+        out += [f"error {words}: {e}" for e in kinds[:10]]
+    return out
 
 
-def _evidence(rec: dict, rec_dir: str, when: float) -> list[str]:
-    """The recording's own screenshots, nearest ``when`` first."""
-    timed = []
-    for s in rec.get("shots") or []:
-        path = os.path.join(rec_dir, s["path"])
-        if not os.path.isfile(path):  # recordings used to store absolute paths
-            path = os.path.join(rec_dir, "shots", os.path.basename(s["path"].replace("\\", "/")))
-        timed.append((abs(float(s["t"]) - when), path))
-    timed += [(0.0, os.path.join(rec_dir, rel)) for rel in rec.get("user_shots") or []]
-    return [path for _d, path in sorted(timed) if os.path.isfile(path)]
+def _case(cfg: Config, case: dict, rec: dict, folder: str, plan: Plan) -> dict:
+    """The recording as an ordinary case."""
+    start, shots = rec.get("start") or {}, plan.shots()
+    out = {k: v for k, v in case.items() if k not in ("recording", "align")}
+    out["world"] = case.get("world") or ("view" if rec.get("mods") else "engine")
+    out["args"] = ["--play"] + (["--cell", start["cell"]] if start.get("cell") else [])
+    if start.get("load"):
+        out["load"] = os.path.join(folder, start["load"])
+    out["seconds"] = plan.seconds
+    out["aids"] = plan.aids()
+    out["ini"] = plan.controls
+    out["shots"] = [f"{t:.2f}:{name}" for t, name in shots]
+    marks = [f"shot:{name}" for _t, name in shots if name.startswith("mark")]
+    out["checks"] = case.get("checks") or ["exit_ok", "no_panic", "exited_normally", *marks]
+    out["codemods"] = [*case.get("codemods", rec.get("codemods") or []), cfg.recorder_dir]
+    return out
 
 
-def replay(
-    cfg: Config,
-    recording_path: str,
-    no_mods: bool = False,
-    max_angle_deg: float = DEFAULT_MAX_ALIGN_ANGLE_DEG,
-    max_pos_units: float = DEFAULT_MAX_ALIGN_POS_UNITS,
-) -> dict:
-    rec, rec_dir = load_recording(recording_path)
-    sched = build_schedule(rec, rec_dir)
-    view = None if no_mods else ensure_view(cfg).path
-    current_hash = profile_hash_of(cfg)
-    hash_matches = bool(rec.get("profile_hash")) and rec.get("profile_hash") == current_hash
+def _took(played: Timeline) -> dict[tuple[str, int], float]:
+    """How long each stop of a replay took."""
+    count: Counter[str] = Counter()
+    took = {}
+    for span in sorted(played.of("load", "door", "talk"), key=lambda s: s.start):
+        took[span.kind, count[span.kind]] = played.until(span) - span.start
+        count[span.kind] += 1
+    return took
 
-    # The first mark keeps the plain names; later ones get their number.
-    marks = [_event_time(m) for m in rec.get("marks") or []] or [sched["t_end"]]
-    shots, shot_checks = [], []
-    for i, when in enumerate(marks, start=1):
-        suffix = "" if i == 1 else f"-{i}"
-        for word, at in (("before-mark", max(0.0, when - 1.0)), ("mark", when), ("after-mark", when + 2.0)):
-            shots.append(f"{at:.1f}:{word}{suffix}.png")
-        shot_checks.append(f"shot:mark{suffix}.png")
-    mark = marks[0]
-    case = {
-        "id": f"replay-{slug(rec.get('name') or 'recording')}",
-        "layer": "R",
-        "world": "view" if view else "engine",
-        "args": ["--play"],
-        "load": os.path.join(rec_dir, rec.get("checkpoint") or "checkpoint.nvfsave"),
-        "seconds": sched["end_seconds"],
-        "aids": sched["aids"],
-        "env": {"NVF_PLAY_TEST_MOTION_TRACE": "{run_dir}/replay-motion.csv"},
-        "shots": shots,
-        "checks": ["exit_ok", "no_errors", "no_panic", "exited_normally", *shot_checks],
-    }
-    result = run_case(cfg, case, view_dir=view)
 
-    # Informational visual distance against the recording's nearest evidence.
-    distances = []
-    got = result.shots.get("mark.png")
-    if got and os.path.isfile(got):
-        for path in _evidence(rec, rec_dir, mark)[:3]:
-            entry: dict = {"recorded": os.path.relpath(path, rec_dir)}
+def replay(cfg: Config, case: dict, view_dir: str | None = None, tag: str | None = None, quiet: bool = False,
+           codemods: list[str] | None = None) -> RunResult:
+    """Run a case with a ``recording``; ``engine.run_case`` hands those over."""
+    rec, tl, folder = load_recording(cases_mod.expand(cfg, case["recording"]))
+    if not tl.poses:
+        raise RecordingError(f"{folder}: nothing was recorded, so there is nothing to replay")
+    limits = case.get("align") or {}
+    lost: Timeline | None = None
+    for attempt in range(2):
+        plan = Plan(rec, tl, lost)
+        result = run_case(cfg, _case(cfg, case, rec, folder, plan), view_dir=view_dir, quiet=quiet, codemods=codemods,
+                          tag=f"{tag}-again" if tag and attempt else tag)
+        if result.status in ("skip", "error"):
+            return result
+        log = timeline.read_text(result.engine_log)
+        played = timeline.parse(log)
+        found = compare(plan, played, limits.get("degrees", MAX_ANGLE), limits.get("units", MAX_UNITS))
+        aligned = alignment_checks(found)
+        if attempt or result.exit_code != 0 or all(c.ok is not False for c in aligned):
+            break
+        # What the player pressed was not enough: random events and the frame rate differ.
+        lost = played
+        if not quiet:
+            print(f"    lost the way ({next(c.detail for c in aligned if c.ok is False)});\n"
+                  "    once more, put back where the player stood", flush=True)
+
+    result.checks += aligned
+    pictures = []
+    for i, mark in enumerate(plan.marks, start=1):
+        got = result.shots.get("mark.png" if i == 1 else f"mark-{i}.png")
+        if mark["shot"] and got and os.path.isfile(got):
             try:
-                entry["rmse"] = image.rmse(got, path)
+                pictures.append({"mark": i, "rmse": round(image.rmse(got, os.path.join(folder, mark["shot"])), 4)})
             except (image.ImageError, OSError) as exc:
-                entry["error"] = str(exc)
-            distances.append(entry)
-
-    replay_trace = os.path.join(result.run_dir, "replay-motion.csv")
-    recorded = _poses(os.path.join(rec_dir, rec.get("motion_trace") or "motion.csv"))
-    replayed = _poses(replay_trace)
-    pose_at_mark = _pose_comparison(recorded, replayed, mark)
-    pose_samples = _pose_samples(recorded, replayed)
-    alignment = evaluate_alignment(
-        rec,
-        rec_dir,
-        replay_trace,
-        max_angle_deg=max_angle_deg,
-        max_pos_units=max_pos_units,
-    )
-    # Alignment checks are real checks: a replay that drifts away from the
-    # recorded path (or misses a posed mark) fails, rather than passing only
-    # because the engine did not crash.
-    result.checks.extend(alignment_checks(alignment))
-    result.finish()
-
-    payload = {
-        "schema": "nvts.replay/1",
-        "recording": rec.get("name"),
-        "recording_dir": rec_dir,
-        "profile_hash_matches": hash_matches,
-        "current_profile_hash": current_hash,
-        "recording_profile_hash": rec.get("profile_hash"),
-        "clock": rec.get("clock"),
-        "schedule": {k: v for k, v in sched.items() if k != "aids"},
-        "aids_bytes": {k: len(v) for k, v in sched["aids"].items()},
-        "notes": [
-            "activation targets are not recorded (no ref in the trace); use FACE/ACTIVATE cases for those",
-            "menu keys replay only as well as the recorder captured them; NVForever 0.10.1 lets a code "
-            "mod bind neither Esc nor the arrow keys, so those presses are never in a recording",
-            "recorder event times are mapped from engine-log wall timestamps onto the motion-trace clock",
-        ],
-        "pose_at_mark": pose_at_mark,
-        "pose_samples": pose_samples,
-        "alignment": alignment,
-        "image_distance": distances,
-        "result": result.to_dict(),
+                pictures.append({"mark": i, "error": str(exc)})
+    current = profile_hash_of(cfg) if rec.get("mods") else None
+    result.meta["replay"] = {
+        "recording": folder,
+        "symptoms": _symptoms(rec, result, log),
+        "warnings": plan.warnings,
+        "steered": lost is not None,
+        "pictures": pictures,
+        "same_mods": current == rec.get("profile_hash"),
+        "entries": {name.removeprefix("NVF_PLAY_TEST_"): len(entries) for name, entries in plan.entries.items()},
     }
     with open(os.path.join(result.run_dir, "replay.json"), "w", encoding="utf-8") as fh:
-        json.dump(payload, fh, indent=2)
-    return payload
+        json.dump({**result.meta["replay"], "alignment": found}, fh, indent=1)
+    result.finish()
+    return result

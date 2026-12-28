@@ -110,8 +110,9 @@ class Config:
     bisect_on_fail: bool = False
     bisect_max_runs: int = 14
 
-    # Keys used by the recorder code mod (both unbound in the stock ini).
-    mark_key: str = "F10"
+    # Keys used by the recorder code mod. F12 is also the game's screenshot key, so one
+    # press marks the moment and takes its picture.
+    mark_key: str = "F12"
     stop_key: str = "F11"
     # Permissions granted to the recorder code mod in the throwaway home.
     # Empty means: take exactly the set the code mod declares in codemod.toml

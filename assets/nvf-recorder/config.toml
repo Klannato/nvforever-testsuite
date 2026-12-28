@@ -1,10 +1,10 @@
 # Set by the suite from mark_key / stop_key in nvts.json.
 [mark_key]
 type = "text"
-default = "F10"
-description = "Key that writes a MARK line at the failure moment."
+default = "F12"
+description = "Key that marks the moment a replay has to reach."
 
 [stop_key]
 type = "text"
 default = "F11"
-description = "Key that logs a stop marker."
+description = "Key that says where a replay may end."

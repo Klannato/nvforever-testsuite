@@ -1,34 +1,38 @@
-"""Record a human play session: checkpoint save + engine pose trace + marks.
+"""Record a play session: where it started, what was pressed, where the player went.
 
-The recorder code mod (assets/nvf-recorder) binds mark_key (F10) to a MARK line
-and logs registered key presses, move-axis changes and player movement ticks. The engine
-also writes a per-frame pose CSV (NVF_PLAY_TEST_MOTION_TRACE) and periodic
-screenshots/digests. Everything lands in one recording folder.
+The recorder code mod (assets/nvf-recorder) writes it all into the engine log
+and ``timeline`` reads it back. No NVF_PLAY_TEST_* variable is set: with one
+the engine takes the session for an unattended run, closes message boxes and
+leaves conversations by itself.
+
+A recording is a folder that can be moved or sent to somebody else:
+``recording.json``, ``poses.csv``, the checkpoint save, the player's
+screenshots and the engine log.
 """
 from __future__ import annotations
 
-import datetime
 import json
 import os
 import re
 import shutil
 import time
 
-from . import checks
-from .config import Config
-from .engine import base_command, base_env, engine_version, launch, new_dir, prepare_home, resolve_save
-from .trace import RecordingError, read_trace, sample_waypoints
+from . import cases as cases_mod
+from . import checks, timeline
+from .config import REPO_ROOT, Config
+from .engine import (
+    _read_text, base_command, base_env, engine_version, ini_section, launch, new_dir, prepare_home, read_codemod,
+    resolve_save,
+)
+from .timeline import Poses, RecordingError, Timeline
 from .view import ensure_view
 
-# Log prefix: 2026-12-23T00:29:42.803920Z  INFO target: message
-LOG_TS_RE = re.compile(r"^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?)Z\s")
-BIND_RE = re.compile(r"\[REC\] bind (\S+) -> (.+?) (ok|FAILED|ERROR)(?:\s|$)")
-KEY_RE = re.compile(r"\[REC\] key t=([0-9.]+) name=(\S+) pressed=(true|false)")
-MARK_RE = re.compile(r"\[REC\] MARK t=([0-9.]+) index=(\d+)")
-AXIS_RE = re.compile(
-    r"\[REC\] axis t=([0-9.]+) move=(-?[0-9.]+),(-?[0-9.]+) look=(-?[0-9.]+),(-?[0-9.]+)"
-)
-READY = "[REC] recorder probe initialized"
+SCHEMA = "nvts.recording/2"
+FILE = "recording.json"
+POSES = "poses.csv"
+CHECKPOINT = "checkpoint.nvfsave"
+# The parts of NVForever.ini that decide what a key does; the replay gets the same.
+CONTROLS = ("Controls", "Controller")
 
 # The names input.register_action understands (parse_dynamic_bind in NVForever
 # 0.10.1), lower case, without spaces, '-' and '_'. register_action answers
@@ -44,6 +48,8 @@ ENGINE_BINDS = (
     | {"altleft", "lalt", "leftalt", "alt", "altright", "ralt", "rightalt"}
     | {"mouseleft", "lmb", "mouse0", "mouseright", "rmb", "mouse1", "mousemiddle", "mmb", "mouse2"}
     | {"mouseback", "mouse3", "mouseforward", "mouse4"}
+    | {f"pad{b}" for b in ("a", "b", "x", "y", "lb", "rb", "lt", "rt", "l3", "r3", "start", "back")}
+    | {f"paddpad{d}" for d in ("up", "down", "left", "right")}
 )
 # Understood by engines newer than 0.10.1 only.
 NEWER_ENGINE_BINDS = {"arrowup", "arrowdown", "arrowleft", "arrowright", "pageup", "pagedown"}
@@ -59,101 +65,22 @@ def slug(text: str) -> str:
     return out[:80] or "recording"
 
 
-def _line_ts(line: str) -> datetime.datetime | None:
-    m = LOG_TS_RE.match(line)
-    if not m:
-        return None
-    try:
-        return datetime.datetime.fromisoformat(m.group(1) + "+00:00")
-    except ValueError:
-        return None
-
-
-def parse_rec_log(log: str) -> dict:
-    """Parse recorder lines and map each event onto the motion-trace clock.
-
-    The recorder's ``t`` is the movement-tick clock: it stops while movement
-    ticks are paused (Pip-Boy, pause menu, seamless-door black, VATS menus) and
-    runs at the game's time scale, while the motion trace and the replay aids
-    use the engine clock. Engine log lines carry wall timestamps, so the time
-    between two [REC] lines is real elapsed time. ``wall`` is seconds since the
-    estimated script-start instant (the minimum of log_ts - t, ~0.01 s after
-    the loading screen drops), which is where motion-trace t = 0 and the
-    replay aid clock start.
-    """
-    binds: dict[str, dict] = {}
-    raw: list[tuple[str, dict, datetime.datetime | None]] = []
-    loading_down: datetime.datetime | None = None
+def error_kinds(log: str) -> list[str]:
+    """The log's ERROR lines without their time stamps and numbers, each once."""
+    kinds = {}
     for line in log.splitlines():
-        if loading_down is None and "loading screen down after" in line:
-            loading_down = _line_ts(line)
-        if "[REC]" not in line:
-            continue
-        ts = _line_ts(line)
-        m = BIND_RE.search(line)
-        if m:
-            binds[m.group(1)] = {"bind": m.group(2), "result": m.group(3)}
-            continue
-        m = KEY_RE.search(line)
-        if m:
-            raw.append(
-                (
-                    "key",
-                    {"t": float(m.group(1)), "name": m.group(2), "pressed": m.group(3) == "true"},
-                    ts,
-                )
-            )
-            continue
-        m = MARK_RE.search(line)
-        if m:
-            raw.append(("mark", {"t": float(m.group(1)), "index": int(m.group(2))}, ts))
-            continue
-        m = AXIS_RE.search(line)
-        if m:
-            raw.append(
-                (
-                    "axis",
-                    {
-                        "t": float(m.group(1)),
-                        "move": [float(m.group(2)), float(m.group(3))],
-                        "look": [float(m.group(4)), float(m.group(5))],
-                    },
-                    ts,
-                )
-            )
-
-    # Wall - script_t is the script-start offset while running, and only grows
-    # when the movement clock freezes; its minimum is the script-start instant.
-    anchors = [ts - datetime.timedelta(seconds=ev["t"]) for _kind, ev, ts in raw if ts is not None]
-    anchor = min(anchors) if anchors else None
-    clock: dict | None = None
-    if anchor is not None:
-        clock = {
-            "script_start_utc": anchor.isoformat(),
-            "loading_down_utc": loading_down.isoformat() if loading_down else None,
-        }
-        if loading_down is not None:
-            clock["script_start_after_loading_s"] = round((anchor - loading_down).total_seconds(), 3)
-
-    keys: list[dict] = []
-    axes: list[dict] = []
-    marks: list[dict] = []
-    bucket = {"key": keys, "axis": axes, "mark": marks}
-    for kind, ev, ts in raw:
-        if anchor is not None and ts is not None:
-            ev["wall"] = round((ts - anchor).total_seconds(), 3)
-        bucket[kind].append(ev)
-    return {"binds": binds, "keys": keys, "axes": axes, "marks": marks, "clock": clock}
+        m = checks.LEVEL_RE.match(line)
+        if m and m.group(1) == "ERROR":
+            kinds[re.sub(r"0x[0-9A-Fa-f]+|\d+(?:\.\d+)?", "#", line[m.end() :]).strip()[:300]] = None
+    return list(kinds)
 
 
 def _instructions(name: str, seconds: int, cfg: Config) -> str:
     return (
-        f"\nRecording {name!r} (up to {seconds}s)\n"
-        f"  {cfg.mark_key}: MARK the failure moment   {cfg.stop_key}: stop marker   "
-        "F12: screenshot\n"
-        "  Quit through the Esc menu (or the console: qqq). Play the problem area; "
-        f"at the failure press F12, then {cfg.mark_key}.\n"
-        "  The game runs in your session; leave this terminal open until you quit.\n"
+        f"\nRecording {name!r} (up to {seconds} s of play)\n"
+        f"  {cfg.mark_key}: this is the moment. A screenshot (F12) marks it too, also in a menu.\n"
+        f"  {cfg.stop_key}: the replay may end here.\n"
+        "  Quit through the Esc menu. Leave this terminal open until then.\n"
     )
 
 
@@ -164,156 +91,144 @@ def record(
     cell: str | None = None,
     seconds: int = 900,
     notes: str = "",
-    interval: int = 10,
     no_mods: bool = False,
+    codemods: list[str] | None = None,
 ) -> dict:
-    checkpoint_src = resolve_save(cfg, save) if save else None
+    if bool(save) == bool(cell):
+        raise RecordingError("a recording starts from a save or in a cell: give either --save or --cell")
+    source = resolve_save(cfg, save) if save else None
     for key in (cfg.mark_key, cfg.stop_key):
         if not bind_works(key):
-            raise RecordingError(f"the engine cannot bind {key!r}; set mark_key/stop_key to a name such as F10 or KeyM")
+            raise RecordingError(f"the engine cannot bind {key!r}; set mark_key/stop_key to a name such as F12 or KeyM")
+    codemods = [os.path.abspath(f) for f in codemods or []]
+    for folder in codemods:
+        read_codemod(folder)
     view = None if no_mods else ensure_view(cfg).path
     rec_dir = new_dir(
         os.path.join(cfg.artifacts_dir, "recordings"), f"{time.strftime('%Y%m%d-%H%M%S')}-{slug(name)}"
     )
-    os.makedirs(os.path.join(rec_dir, "shots"), exist_ok=True)
-    os.makedirs(os.path.join(rec_dir, "user_shots"), exist_ok=True)
-
-    checkpoint = None
-    if save:
-        checkpoint = os.path.join(rec_dir, "checkpoint.nvfsave")
-        shutil.copy2(checkpoint_src, checkpoint)
-
+    if source:
+        shutil.copy2(source, os.path.join(rec_dir, CHECKPOINT))
     home = os.path.join(rec_dir, "home")
-    prepare_home(cfg, home, recorder=True)
+    prepare_home(cfg, home, recorder=True, codemods=codemods, live_codemods=bool(view))
+    settings = _read_text(os.path.join(home, "NVForever.ini"))
+    controls = {s: values for s in CONTROLS if (values := ini_section(settings, s))}
 
-    times = list(range(max(1, interval), seconds + 1, max(1, interval)))
-    # Relative, so a recording can be moved or sent to somebody else.
-    shots = [{"t": float(t), "path": f"shots/play-{t}s.png"} for t in times]
-    aids = {
-        "NVF_PLAY_TEST_SHOTS": ",".join(f"{s['t']:g}:{os.path.join(rec_dir, s['path'])}" for s in shots),
-        "NVF_PLAY_TEST_GAME_DIGEST": ",".join(str(t) for t in times),
-        "NVF_PLAY_TEST_MOTION_TRACE": os.path.join(rec_dir, "motion.csv"),
-    }
-
+    trace = os.path.join(rec_dir, "script-trace.jsonl")
     env = base_env(cfg, home)
-    env["NVF_PLAY_HANDS_ON"] = "1"
-    env.update(aids)
+    env["NVF_PLAY_SCRIPT_TRACE"] = trace  # has the answers to message boxes
     cmd = base_command(cfg, view) + ["--play"]
-    if cell:
-        cmd += ["--cell", cell]
-    elif checkpoint:
-        cmd += ["--load", checkpoint]
+    cmd += ["--load", os.path.join(rec_dir, CHECKPOINT)] if source else ["--cell", cell]
     cmd += ["--run-seconds", str(seconds)]
 
     print(_instructions(name, seconds, cfg), flush=True)
-    t0_wall = time.strftime("%Y-%m-%dT%H:%M:%S%z")
+    created = time.strftime("%Y-%m-%dT%H:%M:%S%z")
     ran = launch(cfg, cmd, env, rec_dir, home, seconds + cfg.run_timeout_slack)
-    engine_log = ran.log
 
-    user_shots: list[str] = []
-    shot_src = os.path.join(home, "screenshots")
-    if os.path.isdir(shot_src):
-        for f in sorted(os.listdir(shot_src)):
-            if f.lower().endswith((".png", ".jpg")):
-                dst = os.path.join(rec_dir, "user_shots", f)
-                shutil.copy2(os.path.join(shot_src, f), dst)
-                user_shots.append(os.path.relpath(dst, rec_dir))
-
-    log_text = checks._read(engine_log)
-    parsed = parse_rec_log(log_text)
-    ready = READY in log_text
-
-    # Sample replay alignment checkpoints now, at recording time, so future
-    # changes to sampling cannot move an old recording's marks.
-    waypoints: list[dict] = []
-    try:
-        trace_rows, _header = read_trace(os.path.join(rec_dir, "motion.csv"))
-        waypoints = sample_waypoints(trace_rows)
-    except (OSError, ValueError):
-        pass
+    log = timeline.read_text(ran.log)
+    tl = timeline.parse(log, timeline.read_text(trace))
+    tl.poses.write(os.path.join(rec_dir, POSES))
+    taken = os.path.join(home, "screenshots")
+    for mark in tl.marks:
+        path = os.path.join(taken, mark["shot"] or "")
+        if mark["shot"] and os.path.isfile(path):
+            shutil.copy2(path, os.path.join(rec_dir, mark["shot"]))
+        else:
+            mark["shot"] = None
 
     recording = {
-        "schema": "nvts.recording/1",
+        "schema": SCHEMA,
         "name": name,
         "notes": notes,
-        "created": t0_wall,
+        "created": created,
+        "start": {"load": CHECKPOINT} if source else {"cell": cell},
+        "mods": bool(view),
+        "codemods": codemods,
+        "controls": controls,
+        "mark_keys": [cfg.mark_key, cfg.stop_key],
         "duration": ran.duration,
         "exit_code": ran.exit_code,
-        "timed_out": ran.timed_out,
+        "crashed": bool(ran.exit_code) and not ran.timed_out,
         "error": ran.error,
-        "recorder_ready": ready,
+        "errors": error_kinds(log),
         "engine_version": engine_version(cfg),
-        "profile_hash": checks.profile_hash_of(cfg),
-        "view_dir": view,
-        "checkpoint": os.path.relpath(checkpoint, rec_dir),
-        "motion_trace": "motion.csv",
-        "engine_log": "engine.log" if engine_log else None,
-        "shots": shots,
-        "user_shots": user_shots,
-        "marks": parsed["marks"],
-        "keys": parsed["keys"],
-        "axes": parsed["axes"],
-        "binds": parsed["binds"],
-        "clock": parsed.get("clock"),
-        "waypoints": waypoints,
+        "profile_hash": checks.profile_hash_of(cfg) if view else None,
+        "timeline": tl.to_dict(),
     }
-    with open(os.path.join(rec_dir, "recording.json"), "w", encoding="utf-8") as fh:
-        json.dump(recording, fh, indent=2)
+    with open(os.path.join(rec_dir, FILE), "w", encoding="utf-8") as fh:
+        json.dump(recording, fh, indent=1)
 
-    if ran.error:
-        print(f"ERROR: {ran.error}", flush=True)
-    elif not ready:
-        print("WARNING: the recorder code mod did not initialize.", flush=True)
-        for line in log_text.splitlines():
-            if f"codemod[{cfg.recorder_id}]" in line:
-                print("  " + line.split("codemod[", 1)[1][:200], flush=True)
-                break
-        print(
-            "  the engine approves a code mod only when the permissions in "
-            f"{os.path.join(home, 'codemods.ini')} match codemod.toml exactly",
-            flush=True,
-        )
-    if not parsed["marks"]:
-        print(f"WARNING: no {cfg.mark_key} mark was recorded.", flush=True)
-    dead = [b["bind"] for b in parsed["binds"].values() if b["result"] != "ok" or not bind_works(b["bind"])]
-    print(
-        f"recorder: {len(parsed['binds']) - len(dead)}/{len(parsed['binds'])} binds usable"
-        f"{' (not on this engine: ' + ', '.join(dead) + ')' if dead else ''}, "
-        f"{len(parsed['keys'])} key events, {len(parsed['axes'])} axis changes, "
-        f"{len(parsed['marks'])} marks, {len(user_shots)} game screenshots",
-        flush=True,
-    )
+    _report(cfg, recording, tl, log, home)
     print(f"recording: {rec_dir}", flush=True)
     # A crash is often what a recording is for; it is only useless when there
     # is nothing to replay.
-    usable = ready and bool(waypoints or os.path.isfile(os.path.join(rec_dir, "motion.csv")))
-    return {"dir": rec_dir, "recording": recording, "log": log_text, "parsed": parsed, "usable": usable}
+    return {"dir": rec_dir, "recording": recording, "usable": tl.ready and bool(tl.poses)}
 
 
-def load_recording(path: str) -> tuple[dict, str]:
+def _report(cfg: Config, recording: dict, tl: Timeline, log: str, home: str) -> None:
+    if recording["error"]:
+        print(f"ERROR: {recording['error']}")
+    elif not tl.ready:
+        print("WARNING: the recorder code mod did not start.")
+        said = next((l for l in log.splitlines() if f"codemod[{cfg.recorder_id}]" in l), None)
+        if said:
+            print("  " + said.split("codemod[", 1)[1][:200])
+        print("  the engine approves a code mod only when the permissions in "
+              f"{os.path.join(home, 'codemods.ini')} match codemod.toml exactly")
+    elif not tl.poses:
+        print("WARNING: the recorder saw no play.")
+    if tl.ready and not tl.marks:
+        print(f"WARNING: nothing was marked ({cfg.mark_key}); a replay checks the whole session instead.")
+    shots = sum(bool(m["shot"]) for m in tl.marks)
+    talks = tl.of("talk")
+    presses = sum(k["pressed"] for k in tl.keys)
+    print(f"recorded {tl.end:.0f} s: {presses} presses, {len(tl.marks)} marks ({shots} with a screenshot), "
+          f"{len(tl.used)} things used, {len(talks)} conversations, {len(tl.of('load'))} loading screens")
+
+
+def load_recording(path: str) -> tuple[dict, Timeline, str]:
+    """(recording.json, its timeline, its folder)."""
     if os.path.isdir(path):
-        path = os.path.join(path, "recording.json")
+        path = os.path.join(path, FILE)
     with open(path, "r", encoding="utf-8") as fh:
         try:
             rec = json.load(fh)
         except ValueError as exc:
             raise RecordingError(f"{path}: not valid JSON: {exc}") from exc
-    if not isinstance(rec, dict) or rec.get("schema") != "nvts.recording/1":
+    schema = rec.get("schema") if isinstance(rec, dict) else None
+    if schema == "nvts.recording/1":
+        raise RecordingError(f"{path}: made by an older version of the suite, on two clocks that drift apart; "
+                             "record it again")
+    if schema != SCHEMA:
         raise RecordingError(f"{path}: not an nvts recording")
-    rec_dir = os.path.dirname(os.path.abspath(path))
-    # Upgraded recordings written before wall-clock support: reparse the
-    # engine log so events get their motion-trace ``wall`` times.
-    events = list(rec.get("axes") or []) + list(rec.get("keys") or []) + list(rec.get("marks") or [])
-    if rec.get("engine_log") and any("wall" not in e for e in events):
-        log_path = os.path.join(rec_dir, rec["engine_log"])
-        if os.path.isfile(log_path):
-            with open(log_path, "r", encoding="utf-8", errors="replace") as fh:
-                parsed = parse_rec_log(fh.read())
-            if parsed["axes"] or parsed["keys"] or parsed["marks"]:
-                rec["axes"] = parsed["axes"]
-                rec["keys"] = parsed["keys"]
-                rec["marks"] = parsed["marks"]
-                rec["binds"] = parsed["binds"] or rec.get("binds") or {}
-                if parsed.get("clock"):
-                    rec["clock"] = parsed["clock"]
-    return rec, rec_dir
+    folder = os.path.dirname(os.path.abspath(path))
+    return rec, Timeline.from_dict(rec.get("timeline") or {}, Poses.read(os.path.join(folder, POSES))), folder
+
+
+def keep(cfg: Config, path: str, case_id: str | None, given: list[str], description: str) -> str:
+    """Copy a recording into the cases, where ``nvts run`` finds it; returns the case's folder."""
+    rec, tl, folder = load_recording(path)
+    case_id = slug(case_id or rec.get("name") or "recording").lower()
+    target = os.path.join(cfg.cases_dir, cases_mod.RECORDINGS, case_id)
+    if os.path.exists(target):
+        raise RecordingError(f"{target} exists; give another --id or delete it first")
+    case = {
+        "id": case_id,
+        "layer": "R",
+        "description": description or rec.get("notes") or f"Replays {rec.get('name')!r}.",
+        "world": "view" if rec.get("mods") else "engine",
+        "recording": f"{{cases_dir}}/{cases_mod.RECORDINGS}/{case_id}",
+        "checks": given or ["exit_ok", "no_panic", "exited_normally"],
+    }
+    if rec.get("codemods"):
+        root = os.path.join(str(REPO_ROOT), "")
+        case["codemods"] = [("{repo}/" + f[len(root) :] if f.startswith(root) else f).replace("\\", "/")
+                            for f in rec["codemods"]]
+    cases_mod._validate(case, "keep")
+    files = [FILE, POSES, (rec.get("start") or {}).get("load"), *(m["shot"] for m in tl.marks)]
+    os.makedirs(target)
+    for name in dict.fromkeys(filter(None, files)):
+        shutil.copy2(os.path.join(folder, name), os.path.join(target, name))
+    with open(os.path.join(target, "case.json"), "w", encoding="utf-8") as fh:
+        json.dump([case], fh, indent=2)
+    return target

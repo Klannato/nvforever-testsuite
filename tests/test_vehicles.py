@@ -14,12 +14,20 @@ from unittest import mock
 
 from common import REPO, SuiteTest
 
-sys.path.insert(0, os.path.join(REPO, "tools", "vehicle"))
+# The car has a repository of its own; the suite only tests it when a copy is here.
+MOD = os.path.join(REPO, "mods", "dustrunner")
+TOOLS = os.path.join(MOD, "vehicle-tools")
+if not os.path.isdir(TOOLS):
+    why = "skipped: no mods/dustrunner (https://github.com/Klannato/nvforever-dustrunner)"
+    if __name__ == "__main__":
+        print(f"Ran 0 tests\n{why}")
+        raise SystemExit(0)
+    raise unittest.SkipTest(why)
+sys.path.insert(0, TOOLS)
 
 import from_nif  # noqa: E402
 import glb  # noqa: E402
 
-MOD = os.path.join(REPO, "mods", "dustrunner")
 LUAU = os.environ.get("LUAU") or shutil.which("luau")
 
 
@@ -101,7 +109,7 @@ class ModTests(unittest.TestCase):
 
     @unittest.skipUnless(LUAU, "needs luau on PATH or in LUAU")
     def test_the_physics(self):
-        tool = os.path.join(REPO, "tools", "vehicle", "simulate.py")
+        tool = os.path.join(TOOLS, "simulate.py")
         ran = subprocess.run([sys.executable, tool], capture_output=True, text=True, env={**os.environ, "LUAU": LUAU})
         self.assertEqual(ran.returncode, 0, ran.stdout + ran.stderr)
 

@@ -1,116 +1,162 @@
 -- nvf-recorder: play-test recorder used by the nvts test suite.
--- Emits [REC] lines into the engine log:
---   * every bound input action (key/button press and release, with action name)
---   * MARK events for the mark key (config.toml: mark_key, F10 by default)
---   * player movement ticks (feet/velocity/grounded, every 0.25 s of game time)
---   * move-axis changes (for replay MOVE entries)
--- The action bindings cover the gameplay inputs replay needs (use/aim, VATS,
--- menus, movement, inventory, quick slots). Plain input.register_action does
--- not consume or steal the game's own key binding. `t` is the movement-tick
--- clock; nvts maps events onto the engine clock using the log wall timestamps.
+-- Writes [REC] lines into the engine log; nvts reads them back with the log's
+-- own time stamps, so everything in a recording is on one clock:
+--   * pose      where the player stands and looks, 20 times a second
+--   * key       every key, mouse button and controller button, down and up
+--   * axis      the movement stick (or the movement keys) changing
+--   * menu      a menu opening or closing
+--   * activate  what the player used
+--   * MARK      the mark key (config.toml: mark_key, F12 by default)
+-- The pose comes from the scripts' GetPos and GetAngle rather than from a
+-- NVF_PLAY_TEST_* aid: with one of those set the engine takes the session for an
+-- unattended one, and then closes message boxes and leaves conversations by itself.
+-- input.register_action does not take a key away from the game.
 local PLAYER = 0x14
+local POSE_EVERY = 0.05 -- seconds
+local STILL_EVERY = 1.0 -- while nothing changes
 
-local t = 0.0
-local last_pose_log = -1.0
-local last_mx = 99.0
-local last_my = 99.0
+local t = 0.0 -- seconds of play; ticks go on in menus and stop in the pause menu
+local last_pose, last_pose_at = "", -10.0
+local pose_failed = false
+local last_mx, last_my = 0.0, 0.0
 local marks = 0
 
--- Only names the engine's own parser knows (parse_dynamic_bind) ever fire.
--- input.register_action answers before the engine has read the name, so a name
--- such as "Left Mouse" or "Esc" looks accepted and then stays silent; the
--- suite's self-test checks this table against the parser's list.
+-- An action is called rec.<name of the key in NVF_PLAY_TEST_KEYS>, so the replay
+-- presses what was recorded. The second name is the one the engine's own parser
+-- knows (parse_dynamic_bind); register_action answers before the engine has read
+-- it, so a name such as "Left Mouse" or "Esc" looks accepted and stays silent.
+-- The suite's self-test checks this table against both lists.
 local BINDINGS = {
-    -- Recording controls (config.toml's mark_key and stop_key win)
-    { "rec.mark", "F10" },
-    { "rec.stop", "F11" },
-    { "rec.f6", "F6" },
-    { "rec.f7", "F7" },
-    -- Gameplay keys the replay needs to reproduce (binds do not steal keys)
-    { "rec.e", "KeyE" },
+    { "rec.space", "Space" },
     { "rec.tab", "Tab" },
-    { "rec.use", "MouseLeft" },
-    { "rec.aim", "MouseRight" },
-    { "rec.middle", "MouseMiddle" },
     { "rec.enter", "Enter" },
-    -- Esc has no name a code mod may use. The arrows work on engines newer than
-    -- 0.10.1; there these four are silent.
+    { "rec.shift", "ShiftLeft" },
+    { "rec.ctrl", "ControlLeft" },
+    { "rec.alt", "AltLeft" },
+    { "rec.mouse-left", "MouseLeft" },
+    { "rec.mouse-right", "MouseRight" },
+    { "rec.mouse-middle", "MouseMiddle" },
+    -- Esc has no name a code mod may use (nvts reads the pause menu from the log).
+    -- These six work on engines newer than 0.10.1; there they are silent.
     { "rec.up", "ArrowUp" },
     { "rec.down", "ArrowDown" },
     { "rec.left", "ArrowLeft" },
     { "rec.right", "ArrowRight" },
-    { "rec.sneak", "ControlLeft" },
-    { "rec.shift", "ShiftLeft" },
-    { "rec.space", "Space" },
-    { "rec.r", "KeyR" },
-    { "rec.v", "KeyV" },
-    { "rec.f", "KeyF" },
-    { "rec.c", "KeyC" },
-    { "rec.g", "KeyG" },
-    { "rec.q", "KeyQ" },
-    { "rec.t", "KeyT" },
-    { "rec.z", "KeyZ" },
-    { "rec.x", "KeyX" },
-    { "rec.d1", "Digit1" },
-    { "rec.d2", "Digit2" },
-    { "rec.d3", "Digit3" },
-    { "rec.d4", "Digit4" },
-    { "rec.d5", "Digit5" },
-    { "rec.d6", "Digit6" },
-    { "rec.d7", "Digit7" },
-    { "rec.d8", "Digit8" },
-    { "rec.d9", "Digit9" },
+    { "rec.pageup", "PageUp" },
+    { "rec.pagedown", "PageDown" },
+    -- A controller, with Input Device = Controller.
+    { "rec.pad-A", "PadA" },
+    { "rec.pad-B", "PadB" },
+    { "rec.pad-X", "PadX" },
+    { "rec.pad-Y", "PadY" },
+    { "rec.pad-LB", "PadLB" },
+    { "rec.pad-RB", "PadRB" },
+    { "rec.pad-LT", "PadLT" },
+    { "rec.pad-RT", "PadRT" },
+    { "rec.pad-LS", "PadL3" },
+    { "rec.pad-RS", "PadR3" },
+    { "rec.pad-Back", "PadBack" },
+    { "rec.pad-Start", "PadStart" },
+    { "rec.pad-DpadUp", "PadDpadUp" },
+    { "rec.pad-DpadDown", "PadDpadDown" },
+    { "rec.pad-DpadLeft", "PadDpadLeft" },
+    { "rec.pad-DpadRight", "PadDpadRight" },
 }
+for c in string.gmatch("abcdefghijklmnopqrstuvwxyz", ".") do
+    table.insert(BINDINGS, { "rec." .. c, "Key" .. string.upper(c) })
+end
+for n = 0, 9 do
+    table.insert(BINDINGS, { "rec." .. n, "Digit" .. n })
+end
+for n = 1, 12 do
+    table.insert(BINDINGS, { "rec.f" .. n, "F" .. n })
+end
 
-local function log_bind(name, bind)
-    local ok, res, err = pcall(input.register_action, name, bind)
+local function bind(name, key)
+    local ok, res, err = pcall(input.register_action, name, key)
+    local answer = "ok"
     if not ok then
-        log.info(string.format("[REC] bind %s -> %s ERROR %s", name, bind, tostring(res)))
-    elseif res == nil or res == false then
-        log.info(string.format("[REC] bind %s -> %s FAILED %s", name, bind, tostring(err)))
-    else
-        log.info(string.format("[REC] bind %s -> %s ok", name, bind))
+        answer = "ERROR " .. tostring(res)
+    elseif not res then
+        answer = "FAILED " .. tostring(err)
     end
+    log.info(string.format("[REC] bind %s -> %s %s", name, key, answer))
 end
 
 function on_init()
-    events_v02.subscribe("movement-tick")
     events_v02.subscribe("input-action")
-    local chosen = { ["rec.mark"] = config.get_text("mark_key"), ["rec.stop"] = config.get_text("stop_key") }
-    for _, b in ipairs(BINDINGS) do
-        log_bind(b[1], chosen[b[1]] or b[2])
+    for _, kind in { "tick", "menu-open", "menu-close", "activate" } do
+        events.subscribe(kind)
     end
-    log.info("[REC] recorder probe initialized")
+    for _, b in BINDINGS do
+        bind(b[1], b[2])
+    end
+    bind("rec.mark", config.get_text("mark_key") or "F12")
+    bind("rec.stop", config.get_text("stop_key") or "F11")
+    log.info("[REC] recorder ready")
+end
+
+local function place(name, axis)
+    return script.call(name, PLAYER, { axis })
+end
+
+local function log_pose()
+    -- GetAngle X is the pitch turned round: -89 looks up.
+    local ok, x, y, z, heading, pitch = pcall(function()
+        return place("GetPos", "X"), place("GetPos", "Y"), place("GetPos", "Z"),
+            place("GetAngle", "Z"), -place("GetAngle", "X")
+    end)
+    if not ok then
+        if not pose_failed then
+            pose_failed = true
+            log.warn("[REC] no pose: " .. tostring(x))
+        end
+        return
+    end
+    local pose = string.format("pos=%.1f,%.1f,%.1f heading=%.2f pitch=%.2f", x, y, z, heading, pitch)
+    if pose ~= last_pose or t - last_pose_at >= STILL_EVERY then
+        last_pose, last_pose_at = pose, t
+        log.info(string.format("[REC] pose t=%.3f %s", t, pose))
+    end
+end
+
+local since_pose = POSE_EVERY
+
+local function tick(dt)
+    t = t + dt
+    local mx = input.axis("move-x") or 0.0
+    local my = input.axis("move-y") or 0.0
+    if math.abs(mx - last_mx) > 0.01 or math.abs(my - last_my) > 0.01 then
+        last_mx, last_my = mx, my
+        log.info(string.format("[REC] axis t=%.3f move=%.2f,%.2f", t, mx, my))
+    end
+    since_pose = since_pose + dt
+    if since_pose >= POSE_EVERY then
+        since_pose = 0.0
+        log_pose()
+    end
+end
+
+function on_event(kind, data)
+    if kind == "tick" then
+        tick(data.dt)
+    elseif kind == "menu-open" or kind == "menu-close" then
+        log.info(string.format("[REC] menu t=%.3f %s %s", t, kind == "menu-open" and "open" or "close", tostring(data.name)))
+    elseif kind == "activate" and data.by == PLAYER then
+        log.info(string.format("[REC] activate t=%.3f ref=%08X", t, data.target))
+    end
 end
 
 function on_event_v02(kind, data)
-    if kind == "input-action" then
-        log.info(string.format("[REC] key t=%.3f name=%s pressed=%s", t, data.name, tostring(data.pressed)))
-        if data.pressed and data.name == "rec.mark" then
+    if kind ~= "input-action" then
+        return
+    end
+    if data.name == "rec.mark" then
+        if data.pressed then
             marks = marks + 1
             log.info(string.format("[REC] MARK t=%.3f index=%d", t, marks))
         end
-    elseif kind == "movement-tick" then
-        if data.actor == PLAYER then
-            t = t + (data.dt or 0.0)
-            local mx = input.axis("move-x") or 0.0
-            local my = input.axis("move-y") or 0.0
-            local lx = input.axis("look-x") or 0.0
-            local ly = input.axis("look-y") or 0.0
-            if math.abs(mx - last_mx) > 0.01 or math.abs(my - last_my) > 0.01 then
-                last_mx = mx
-                last_my = my
-                log.info(string.format("[REC] axis t=%.3f move=%.2f,%.2f look=%.3f,%.3f", t, mx, my, lx, ly))
-            end
-            if t - last_pose_log >= 0.25 then
-                last_pose_log = t
-                log.info(string.format(
-                    "[REC] move t=%.3f feet=%.1f,%.1f,%.1f vel=%.1f,%.1f,%.1f grounded=%s swim=%s slide=%s look=%.3f,%.3f",
-                    t, data.feet.x, data.feet.y, data.feet.z,
-                    data.velocity.x, data.velocity.y, data.velocity.z,
-                    tostring(data.grounded), tostring(data.swimming), tostring(data.sliding),
-                    lx, ly))
-            end
-        end
+    else
+        log.info(string.format("[REC] key t=%.3f name=%s pressed=%s", t, data.name, tostring(data.pressed)))
     end
 end
