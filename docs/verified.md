@@ -18,7 +18,7 @@ behaviour that shaped them. Two rounds:
 | `l2-testmentats-golden` | pass, golden skipped | two runs of the same cell differ by RMSE 0.0037 (limit 0.02) |
 | `l3-*`: Goodsprings, Primm, Freeside, Boulder City, Strip, Sharecropper Farms | pass | |
 | `l3-megaton`, `l3-vault101` | not run | need TTW; passed in the *first version* |
-| `vehicle-park`, `vehicle-drive`, `vehicle-keys`, `vehicle-indoors`, `vehicle-in-and-out`, `vehicle-travel-seated` | pass | the drive covers about 60 m, top speed 52 km/h |
+| `vehicle-park`, `vehicle-drive`, `vehicle-keys`, `vehicle-pad`, `vehicle-indoors`, `vehicle-in-and-out`, `vehicle-travel-seated` | pass | the drive covers about 60 m, top speed 52 km/h |
 
 At 60 km/h the car used to shake against the camera by 10 units on average and up
 to 36. Since 2026-12-23 it is 0, at 59 and at 99 fps.
@@ -36,20 +36,37 @@ Small mods made for the purpose, since the test machine has no mod pack:
 
 ## Recording and replay
 
-A 42-second session on Ivanpah Dry Lake, with keys sent by the engine's test
-aids in place of a person: run, hold Shift for five seconds, run on, strafe,
-press E, press F10.
+Checked again on 2026-12-24 with recorder 0.4, on Windows, with the base game. Each
+session below was recorded in the game with keys sent by the engine's test aids in
+place of a person, and then replayed.
 
-- The recorder caught every press and release, the movement and the mark.
-- The replay passed: the worst waypoint was 15.9 units and 0.00° off (limits 150
-  and 2°), after a walk and two changes of pace.
-- The same recording with the Shift press taken out failed by 1,300 units, so
-  the check does notice a wrong pace.
+| Session | Replay | Worst point |
+|---|---|---|
+| a walk into the saloon and a look around | pass | 7.3 units, 0.00° |
+| three pages of the Pip-Boy, a message box, walking on | pass | 1.6 units, 0.00° |
+| a conversation with two choices | pass | 0.1 units, 0.04° |
+| from a save, with a controller | pass | 3.5 units, 0.00° |
+| a door, a conversation begun by a script, a pause | pass on the second try | 1.3 units, 0.04° |
+| in through a door and out again | pass on the second try | 1.1 units, 0.02° |
+| a drive in the Dustrunner | **fail** | 2,700 units |
 
-Shift cannot be replayed as a key. `NVF_PLAY_TEST_MOVE` ignores the walk key; it
-walks only when its entry says `:walk`. The *first version's* `mechanics-tour`
-drifted by thousands of units because its recorder had not bound Shift; binding
-it and replaying it as a key, as was done next, would not have helped.
+The limits are 150 units and 2°. The first tries of the two with doors missed the
+door and said so. In the drive every key came at its time, within 0.02 s, and the car
+still took another line: its physics are not the same twice.
+
+All were played with the script trace on, which leaves the engine attended: message
+boxes stay open until somebody answers them.
+
+What the replay before this one got wrong, all found by replaying such sessions:
+
+- It never got past a conversation, a message box or a loading screen: those take
+  another time in every run, and the keys after them came too early or too late.
+- The recorder used a test aid (`NVF_PLAY_TEST_MOTION_TRACE`), which makes the engine
+  close message boxes and answer people by itself *while a person plays*.
+- F10, the old mark key, opens the nearest container in a run with key aids.
+- Keys alone do not find a door again. The same press of E at the same place opened
+  it in some runs only, when the crosshair was just beside it. That is why a replay
+  that got lost is tried once more with the player put back on the recorded places.
 
 ### Key names
 
@@ -64,15 +81,15 @@ name at all. `record` says which binds the engine cannot hear.
 
 ### Clocks
 
-- The recorder's `t` is the **movement-tick clock**: it stands still in the
-  Pip-Boy, the pause menu, VATS and door fades. The motion trace and the test
-  aids use the **engine clock**, which does not. Raw `t` put events about 23 s
-  early in the *first version's* tour.
-- Engine log lines carry UTC time stamps, so each event is placed with
-  `wall = log_ts - anchor`, the anchor being the smallest `log_ts - t`. Checked
-  against menu and door times in the trace, that is right to within 0.1 s.
-- VATS stops the pose trace. A mark after its end is reported as skipped, not
-  compared with the last row.
+- Every log line carries a UTC time stamp, the recorder's lines as well, so the log
+  is the one clock. Times count from the end of the first loading screen, as the
+  engine's own test aids and `--run-seconds` do.
+- With `NVF_PLAY_AIDS_FROM_SCRIPTS=1` the engine holds the aids back when the scripts
+  start later than 6.5 s, and says by how much (`test aids: clock starts when …`).
+  `NVF_PLAY_TEST_GOTO` is not held back. On the test machine it is always 0 s; 2.7 s
+  has been seen elsewhere.
+- One unknown name in `NVF_PLAY_TEST_KEYS` makes the engine drop the whole list, with
+  no more than a warning. A case whose aid was refused is reported as an error.
 
 ## Engine behaviour worth knowing
 
@@ -102,5 +119,8 @@ Engine bugs are in [engine-bugs.md](engine-bugs.md).
 
 - This version and the Dustrunner in the game on Linux, and on a TTW stack or any
   large mod pack.
-- A recording played by a person, with clicks inside the Pip-Boy and VATS menus.
-- Drift over a recording of several minutes.
+- A recording played by a person, with a mouse, for several minutes. The sessions
+  above were short and their keys came from test aids.
+- A recording with a real controller in somebody's hands.
+- A replay on a machine whose scripts start late (only the stand-in engine of the
+  self-tests has done that).

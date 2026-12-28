@@ -1,16 +1,18 @@
 id = "nvf-recorder"
 name = "NVF Recorder"
-version = "0.3.0"
+version = "0.4.0"
 api = "0.2"
 runtime = "luau"
 scripts = ["main.luau"]
 authors = ["NVForever test suite contributors"]
 license = "MIT"
-description = "Play-test recorder: logs bound input actions, movement axes and player movement ticks to the engine log so nvts replay can reproduce a session."
+description = "Play-test recorder: logs what the player presses, where they stand and look, and which menus open, so nvts replay can reproduce a session."
+# game.write is what the engine asks for script.call; only GetPos and GetAngle are called.
 permissions = [
     "config",
     "events",
     "game.read",
+    "game.write",
     "input.bind",
 ]
 function-prefix = "Rec_"
